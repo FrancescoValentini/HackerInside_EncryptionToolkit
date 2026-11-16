@@ -13,4 +13,5 @@ module HackerInside_EncryptionToolkit {
 	requires java.prefs;
 	requires java.net.http;
 	requires java.datatransfer;
+	requires java.naming;
 }
