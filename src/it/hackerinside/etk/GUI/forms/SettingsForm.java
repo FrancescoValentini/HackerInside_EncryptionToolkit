@@ -264,7 +264,7 @@ public class SettingsForm {
 		lblNewLabel_1_1.setBounds(10, 51, 212, 17);
 		lblNewLabel_1_1.setFont(new Font("Tahoma", Font.PLAIN, 14));
 		
-		cmbEncAlgPath = new JComboBox();
+		cmbEncAlgPath = new JComboBox<SymmetricAlgorithms>();
 		cmbEncAlgPath.setBounds(240, 11, 339, 25);
 		cmbEncAlgPath.setFont(new Font("Tahoma", Font.PLAIN, 14));
 		
@@ -779,7 +779,7 @@ public class SettingsForm {
 	 */
 	private void start() {
 		loadVisibleColumns();
-		loadEncAlgos();
+		Utils.populateSymmetricAlgorithms(this.cmbEncAlgPath);
 		loadHashAlgo();
 		loadSettings();
 		refreshCaList();
@@ -1076,15 +1076,6 @@ public class SettingsForm {
 		else ctx.destroyCache();
 	}
 	
-	/**
-	 * Populates a combo box with all available symmetric algorithms.
-	 */
-	private void loadEncAlgos() {
-		cmbEncAlgPath.removeAllItems();
-	    for (SymmetricAlgorithms alg : SymmetricAlgorithms.values()) {
-	    	cmbEncAlgPath.addItem(alg);
-	    }
-	}
 	
 	/**
 	 * Populates a combo box with all available hash algorithms.

@@ -197,7 +197,7 @@ public class TextPadForm {
 		tabbedPane = new JTabbedPane(JTabbedPane.TOP);
 		tabbedPane.setFont(new Font("Tahoma", Font.PLAIN, 16));
 		
-		cmbEncAlgorithm = new JComboBox();
+		cmbEncAlgorithm = new JComboBox<SymmetricAlgorithms>();
 		cmbEncAlgorithm.setFont(new Font("Tahoma", Font.PLAIN, 16));
 		
 		JLabel lblEncryptionAlgorithm = new JLabel("Encryption Algorithm:");
@@ -409,7 +409,7 @@ public class TextPadForm {
 	}
 	
 	private void start() {
-		loadAlgorithms();
+		Utils.populateSymmetricAlgorithms(this.cmbEncAlgorithm);
 		this.cmbEncAlgorithm.setSelectedItem(ctx.getCipher());
 		this.chckbUseSKI.setSelected(ctx.useSKI());
 		this.ec = new EncryptionService(ctx);
@@ -436,17 +436,6 @@ public class TextPadForm {
 	private void showRecipientDetails() {
 	    if (this.recipient != null) {
 	        new CertificateDetailsForm(this.recipient);
-	    }
-	}
-	
-	/**
-	 * Populates a combo box with all available symmetric algorithms.
-	 * 
-	 */
-	private void loadAlgorithms() {
-	    cmbEncAlgorithm.removeAllItems();
-	    for (SymmetricAlgorithms alg : SymmetricAlgorithms.values()) {
-	    	cmbEncAlgorithm.addItem(alg);
 	    }
 	}
 	

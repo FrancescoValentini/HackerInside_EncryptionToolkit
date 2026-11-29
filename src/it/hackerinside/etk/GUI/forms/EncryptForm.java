@@ -82,7 +82,7 @@ public class EncryptForm {
 	private JFrame frmEncrypt;
 	private JTextField txtbCertFile;
 	private JTextField txtbOutputFile;
-	private JComboBox cmbEncAlgorithm;
+	private JComboBox<SymmetricAlgorithms> cmbEncAlgorithm;
 	private JCheckBox chckbPemOutput;
 	private JProgressBar progressBarEncrypt;
     private long startTime;
@@ -242,7 +242,7 @@ public class EncryptForm {
 		lblEncryptionAlgorithm.setBounds(10, 29, 173, 20);
 		panel_1_1.add(lblEncryptionAlgorithm);
 		
-		cmbEncAlgorithm = new JComboBox();
+		cmbEncAlgorithm = new JComboBox<SymmetricAlgorithms>();
 		cmbEncAlgorithm.setFont(new Font("Tahoma", Font.PLAIN, 16));
 		cmbEncAlgorithm.setBounds(192, 25, 214, 28);
 		panel_1_1.add(cmbEncAlgorithm);
@@ -402,13 +402,6 @@ public class EncryptForm {
 			}
 		});
 		
-		encryptionService = new EncryptionService(ctx);
-		cmbRecipientCert.setRenderer(new ComboBoxCertificateRenderer());
-		recipientsList.setCellRenderer(new ETKRecipientRenderer());
-		
-		populateSymmetricAlgorithms(cmbEncAlgorithm);
-		populateKnowCerts(cmbRecipientCert);
-		populateSecretKeys(cmbSymmetricKeys);
 		
 		pwdPanel = new JPanel();
 		tabbedPane.addTab("Password", null, pwdPanel, null);
@@ -423,6 +416,14 @@ public class EncryptForm {
 		txtbPassword.setFont(new Font("Tahoma", Font.PLAIN, 16));
 		txtbPassword.setBounds(143, 11, 399, 26);
 		pwdPanel.add(txtbPassword);
+		
+		encryptionService = new EncryptionService(ctx);
+		cmbRecipientCert.setRenderer(new ComboBoxCertificateRenderer());
+		recipientsList.setCellRenderer(new ETKRecipientRenderer());
+		
+		Utils.populateSymmetricAlgorithms(this.cmbEncAlgorithm);
+		populateKnowCerts(cmbRecipientCert);
+		populateSecretKeys(cmbSymmetricKeys);
 		
 		this.chckbPemOutput.setSelected(ctx.usePEM());
 		this.cmbEncAlgorithm.setSelectedItem(ctx.getCipher());
@@ -479,18 +480,6 @@ public class EncryptForm {
 			recipient = null;
 			return;
 		}
-	}
-
-	/**
-	 * Populates a combo box with all available symmetric algorithms.
-	 * 
-	 * @param combo the combo box to populate with symmetric algorithm values
-	 */
-	private void populateSymmetricAlgorithms(JComboBox<SymmetricAlgorithms> combo) {
-	    combo.removeAllItems();
-	    for (SymmetricAlgorithms alg : SymmetricAlgorithms.values()) {
-	        combo.addItem(alg);
-	    }
 	}
 
 	/**

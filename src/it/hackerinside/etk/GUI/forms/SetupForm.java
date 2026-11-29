@@ -21,6 +21,7 @@ import it.hackerinside.etk.GUI.DialogUtils;
 import it.hackerinside.etk.GUI.ETKContext;
 import it.hackerinside.etk.GUI.FileDialogUtils;
 import it.hackerinside.etk.GUI.TwoLetterFilter;
+import it.hackerinside.etk.GUI.Utils;
 import it.hackerinside.etk.Utils.X509Builder;
 import it.hackerinside.etk.core.Models.ApplicationPreferences;
 import it.hackerinside.etk.core.Models.DefaultExtensions;
@@ -258,7 +259,7 @@ public class SetupForm {
         lblNewLabel_1_1_1.setBounds(10, 223, 212, 17);
         selectionPanel.add(lblNewLabel_1_1_1);
         
-        cmbEncAlgPath = new JComboBox();
+        cmbEncAlgPath = new JComboBox<SymmetricAlgorithms>();
         cmbEncAlgPath.setFont(new Font("Tahoma", Font.PLAIN, 14));
         cmbEncAlgPath.setBounds(240, 183, 242, 25);
         selectionPanel.add(cmbEncAlgPath);
@@ -656,7 +657,8 @@ public class SetupForm {
 		lblPkcsConfigPath.setVisible(chckbPkcs11.isSelected());
 		btnOpenPKCS11Config.setVisible(chckbPkcs11.isSelected());
 		
-        loadEncAlgos();
+
+        Utils.populateSymmetricAlgorithms(this.cmbEncAlgPath);
         loadHashAlgo();
         txtbKeystorePath.setText(ApplicationPreferences.KEYSTORE_PATH.getValue());
         txtbKnownCerts.setText(ApplicationPreferences.KNOWN_CERTS_PATH.getValue());
@@ -807,16 +809,6 @@ public class SetupForm {
         ctx.getKeystore().addPrivateKey(alias, privk, pwd, new X509Certificate[]{crt});
         ctx.getKeystore().save();
     }
-    
-	/**
-	 * Populates a combo box with all available symmetric algorithms.
-	 */
-	private void loadEncAlgos() {
-		cmbEncAlgPath.removeAllItems();
-	    for (SymmetricAlgorithms alg : SymmetricAlgorithms.values()) {
-	    	cmbEncAlgPath.addItem(alg);
-	    }
-	}
 	
 	/**
 	 * Populates a combo box with all available hash algorithms.
