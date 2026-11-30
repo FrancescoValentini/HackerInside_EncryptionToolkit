@@ -19,7 +19,6 @@ import java.security.cert.CertificateEncodingException;
 import java.security.cert.X509Certificate;
 import java.security.interfaces.ECPublicKey;
 import java.security.spec.ECGenParameterSpec;
-import java.security.spec.InvalidKeySpecException;
 import java.security.spec.MGF1ParameterSpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
@@ -361,19 +360,22 @@ public class CMSEncryptor implements Encryptor {
      * @param recipientCert the recipient's X.509 certificate
      * @return a RecipientInfoGenerator configured for the recipient's public key 
      */    
-    private RecipientInfoGenerator buildPQCRecipientInfo(X509Certificate recipientCert) throws InvalidAlgorithmParameterException, NoSuchAlgorithmException, CertificateEncodingException, NoSuchProviderException, InvalidKeySpecException {
-    	ASN1ObjectIdentifier keyWrapAlg = encryptionAlgorithm.suggestedKeyWrap(); 
-    	byte[] encoded = recipientCert.getPublicKey().getEncoded();
+    private RecipientInfoGenerator buildPQCRecipientInfo(X509Certificate recipientCert) throws Exception {
+        ASN1ObjectIdentifier keyWrapAlg = encryptionAlgorithm.suggestedKeyWrap();
 
-    	// Force loading as ML-KEM instead of Kyber
-    	KeyFactory kf = KeyFactory.getInstance("ML-KEM", "BC");
-    	PublicKey mlkemPub = kf.generatePublic(new X509EncodedKeySpec(encoded));
+        PublicKey pub = recipientCert.getPublicKey();
+        SubjectPublicKeyInfo spki = SubjectPublicKeyInfo.getInstance(pub.getEncoded());
+        ASN1ObjectIdentifier keyOid = spki.getAlgorithm().getAlgorithm();
+ 
+        if (PQCAlgorithms.getPureKems().contains(keyOid)) {
+            // Re-parse with the exact parameter set, not the generic "ML-KEM"
+            KeyFactory kf = KeyFactory.getInstance(keyOid.getId(), "BC");
+            pub = kf.generatePublic(new X509EncodedKeySpec(spki.getEncoded()));
+        }
+        // composite OIDs: use the key as-is
 
-    	return new JceKEMRecipientInfoGenerator(
-    			getSKI(recipientCert),
-    			mlkemPub,
-    	        keyWrapAlg
-    	).setProvider("BC");
+        return new JceKEMRecipientInfoGenerator(getSKI(recipientCert), pub, keyWrapAlg)
+                .setProvider("BC");
     }
     
     /**
