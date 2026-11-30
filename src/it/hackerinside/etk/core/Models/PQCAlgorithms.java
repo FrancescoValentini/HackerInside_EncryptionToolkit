@@ -2,8 +2,10 @@ package it.hackerinside.etk.core.Models;
 
 import java.security.cert.X509Certificate;
 import java.security.spec.AlgorithmParameterSpec;
+import java.util.Set;
 
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
 import org.bouncycastle.jcajce.spec.MLDSAParameterSpec;
 import org.bouncycastle.jcajce.spec.MLKEMParameterSpec;
@@ -14,6 +16,29 @@ import org.bouncycastle.jcajce.spec.SLHDSAParameterSpec;
  * @author Francesco Valentini
  */
 public enum PQCAlgorithms {
+	
+    // -----------------------------
+    //  ML-KEM (KEM) HYBRID SCHEMES
+    // -----------------------------
+    ML_KEM_768_ECDH_P256_SHA3_256("MLKEM768-ECDH-P256-SHA3-256","MLKEM768-ECDH-P256-SHA3-256",null, false, "1.3.6.1.5.5.7.6.59"),
+    ML_KEM_768_ECDH_P384_SHA3_256("MLKEM768-ECDH-P384-SHA3-256", "MLKEM768-ECDH-P384-SHA3-256", null, false, "1.3.6.1.5.5.7.6.60"),
+    ML_KEM_768_ECDH_BRAINPOOL_P256_SHA3_256("MLKEM768-ECDH-brainpoolP256r1-SHA3-256", "MLKEM768-ECDH-brainpoolP256r1-SHA3-256", null, false, "1.3.6.1.5.5.7.6.61"),
+    ML_KEM_1024_ECDH_P384_SHA3_256("MLKEM1024-ECDH-P384-SHA3-256", "MLKEM1024-ECDH-P384-SHA3-256", null, false, "1.3.6.1.5.5.7.6.63"),
+    ML_KEM_1024_ECDH_BRAINPOOL_P384_SHA3_256("MLKEM1024-ECDH-brainpoolP384r1-SHA3-256", "MLKEM1024-ECDH-brainpoolP384r1-SHA3-256", null, false, "1.3.6.1.5.5.7.6.64"),
+    ML_KEM_1024_X448_SHA3_256("MLKEM1024-X448-SHA3-256", "MLKEM1024-X448-SHA3-256", null, false, "1.3.6.1.5.5.7.6.65"),
+    ML_KEM_1024_ECDH_P521_SHA3_256("MLKEM1024-ECDH-P521-SHA3-256", "MLKEM1024-ECDH-P521-SHA3-256", null, false, "1.3.6.1.5.5.7.6.66"),
+	
+    // -----------------------------
+    //  ML-DSA (DSA) HYBRID SCHEMES
+    // -----------------------------
+	ML_DSA_44_ECDSA_P256_SHA256("MLDSA44-ECDSA-P256-SHA256", "MLDSA44-ECDSA-P256-SHA256", null, true, "1.3.6.1.5.5.7.6.40"),
+	ML_DSA_65_ECDSA_P256_SHA512("MLDSA65-ECDSA-P256-SHA512", "MLDSA65-ECDSA-P256-SHA512", null, true, "1.3.6.1.5.5.7.6.45"),
+	ML_DSA_65_ECDSA_P384_SHA512("MLDSA65-ECDSA-P384-SHA512", "MLDSA65-ECDSA-P384-SHA512", null, true, "1.3.6.1.5.5.7.6.46"),
+	ML_DSA_65_ECDSA_BRAINPOOL_P256_SHA512("MLDSA65-ECDSA-brainpoolP256r1-SHA512", "MLDSA65-ECDSA-brainpoolP256r1-SHA512", null, true, "1.3.6.1.5.5.7.6.47"),
+	ML_DSA_87_ECDSA_P384_SHA512("MLDSA87-ECDSA-P384-SHA512", "MLDSA87-ECDSA-P384-SHA512", null, true, "1.3.6.1.5.5.7.6.49"),
+	ML_DSA_87_ECDSA_BRAINPOOL_P384_SHA512("MLDSA87-ECDSA-brainpoolP384r1-SHA512", "MLDSA87-ECDSA-brainpoolP384r1-SHA512", null, true, "1.3.6.1.5.5.7.6.50"),
+	ML_DSA_87_ECDSA_P521_SHA512("MLDSA87-ECDSA-P521-SHA512", "MLDSA87-ECDSA-P521-SHA512", null, true, "1.3.6.1.5.5.7.6.54"),
+	
     // -----------------------------
     // SLH-DSA / SPHINCS+ (DSA)
     // -----------------------------
@@ -37,8 +62,7 @@ public enum PQCAlgorithms {
     ML_KEM_44("ML-KEM", "ML-KEM-512", MLKEMParameterSpec.ml_kem_512, false, "2.16.840.1.101.3.4.4.1"),
     ML_KEM_65("ML-KEM", "ML-KEM-768", MLKEMParameterSpec.ml_kem_768, false, "2.16.840.1.101.3.4.4.2"),
     ML_KEM_87("ML-KEM", "ML-KEM-1024", MLKEMParameterSpec.ml_kem_1024, false, "2.16.840.1.101.3.4.4.3");
-
-    /**
+	/**
      * The algorithm used for key pair generation.
      */
 	public final String keyPairAlgorithm;
@@ -160,5 +184,15 @@ public enum PQCAlgorithms {
         }
 
         return null;
+    }
+    /**
+     * Returns a set of ML-KEM only algorithms
+     * @return Returns a set of ML-KEM only algorithms
+     */
+    public static Set<ASN1ObjectIdentifier> getPureKems(){
+    	return Set.of(
+                NISTObjectIdentifiers.id_alg_ml_kem_512,
+                NISTObjectIdentifiers.id_alg_ml_kem_768,
+                NISTObjectIdentifiers.id_alg_ml_kem_1024);
     }
 }
