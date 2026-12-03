@@ -13,11 +13,12 @@ import org.bouncycastle.asn1.x509.KeyUsage;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
-import org.bouncycastle.jcajce.spec.MLDSAParameterSpec;
 import org.bouncycastle.operator.ContentSigner;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 
 import it.hackerinside.etk.core.Models.PQCAlgorithms;
+
+
 
 public class X509PQCBuilder {
     /**
@@ -125,12 +126,24 @@ public class X509PQCBuilder {
      */
     public static X509Certificate buildPQCCertificate(
     		X500Name subject,
-            int expDays,
-            PublicKey pubk,
-            PrivateKey privk,
-            KeyUsage usage,
-            PQCAlgorithms algorithm) throws Exception {
+    		int expDays,
+    		PublicKey pubk,
+    		PrivateKey privk,
+    		KeyUsage usage,
+    		PQCAlgorithms algorithm) throws Exception {
 
+        JcaX509v3CertificateBuilder certBuilder = configureCertificateBuilder(subject, expDays, pubk, usage);
+
+        ContentSigner signer = getContentSigner(privk, algorithm);
+
+        X509CertificateHolder holder = certBuilder.build(signer);
+
+        return new JcaX509CertificateConverter()
+                .setProvider("BC")
+                .getCertificate(holder);
+    }
+
+    private static JcaX509v3CertificateBuilder configureCertificateBuilder(X500Name subject,int expDays,PublicKey pubk,KeyUsage usage) throws Exception {
         Date notBefore = new Date();
         Calendar cal = Calendar.getInstance();
         cal.setTime(notBefore);
@@ -138,42 +151,22 @@ public class X509PQCBuilder {
         Date notAfter = cal.getTime();
 
         BigInteger serial = new BigInteger(64, new SecureRandom()).abs();
-
-        JcaX509v3CertificateBuilder certBuilder =
-                new JcaX509v3CertificateBuilder(
-                        subject,
-                        serial,
-                        notBefore,
-                        notAfter,
-                        subject,
-                        pubk          
-                );
+        JcaX509v3CertificateBuilder certBuilder = new JcaX509v3CertificateBuilder(subject, serial, notBefore, notAfter, subject, pubk);
 
         certBuilder.addExtension(Extension.keyUsage, true, usage);
         certBuilder.addExtension(Extension.basicConstraints, true, new BasicConstraints(false));
 
-        ContentSigner signer;
-        if (algorithm.canSign) {
-        	// The algorithm can sign (ML-DSA, SLH-DSA)
-            signer = new JcaContentSignerBuilder(algorithm.bcName)
+        return certBuilder;
+    }
+
+    private static ContentSigner getContentSigner(PrivateKey privk, PQCAlgorithms algorithm) throws Exception {
+        if (algorithm.canSign) { // Self signed certificate
+            return new JcaContentSignerBuilder(algorithm.bcName)
                     .setProvider("BC")
                     .build(privk);
-        } else {
-            // IF IT IS A KEM (ML-KEM): It cannot sign itself.
-            // The certificate will contain the original ML-KEM public key.
-            KeyPairGenerator kpg = KeyPairGenerator.getInstance("ML-DSA", "BC");
-            kpg.initialize(MLDSAParameterSpec.ml_dsa_65, new SecureRandom());
-            KeyPair tempSigPair = kpg.generateKeyPair();
-
-            signer = new JcaContentSignerBuilder("ML-DSA-65")
-                    .setProvider("BC")
-                    .build(tempSigPair.getPrivate());
         }
 
-        X509CertificateHolder holder = certBuilder.build(signer);
-
-        return new JcaX509CertificateConverter()
-                .setProvider("BC")
-                .getCertificate(holder);
+        // KEM algorithms (ML-KEM) cannot sign.
+        return new UnsignedContentSigner(); // RFC 9925
     }
 }

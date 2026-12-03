@@ -6,8 +6,6 @@ import java.security.MessageDigest;
 import java.security.PublicKey;
 import java.security.cert.CertificateEncodingException;
 import java.security.cert.X509Certificate;
-import java.security.interfaces.RSAPublicKey;
-
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
@@ -18,11 +16,9 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumnModel;
 
-import org.bouncycastle.asn1.ASN1ObjectIdentifier;
-import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
-import org.bouncycastle.asn1.x9.ECNamedCurveTable;
-import org.bouncycastle.asn1.x9.X962Parameters;
 import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
+
+import it.hackerinside.etk.Utils.UnsignedContentSigner;
 import it.hackerinside.etk.Utils.X509CertificateExporter;
 import it.hackerinside.etk.Utils.X509Utils;
 
@@ -117,7 +113,7 @@ public class CertificateDetailsPanel extends JPanel {
         addRow("Valid from", cert.getNotBefore().toString());
         addRow("Valid to", cert.getNotAfter().toString());
         addRow("Key usage", cert.getKeyUsage() != null ? keyUsageToString(cert.getKeyUsage()) : "N/A");
-        addRow("Signature Algorithm", cert.getSigAlgName());
+        addRow("Signature Algorithm", getSignatureAlgorithmName(cert));
         PublicKey pk = cert.getPublicKey();
 
         addRow("Public Key Algorithm", X509Utils.getPublicKeyDescription(pk));
@@ -253,6 +249,16 @@ public class CertificateDetailsPanel extends JPanel {
         }
         revalidate();
         repaint();
+    }
+    
+    private static String getSignatureAlgorithmName(X509Certificate cert) {
+        String sigAlgOid = cert.getSigAlgOID();
+
+        if (UnsignedContentSigner.OID.toString().equals(sigAlgOid)) {
+            return "RFC 9925 - Unsigned certificate";
+        }
+
+        return cert.getSigAlgName();
     }
     
     private static final char[] HEX_ARRAY = "0123456789ABCDEF".toCharArray();
