@@ -17,51 +17,48 @@ import org.bouncycastle.jcajce.spec.SLHDSAParameterSpec;
  */
 public enum PQCAlgorithms {
 	
+	// -----------------------------
+	// ML-KEM (KEM)
+	// -----------------------------
+    ML_KEM_87("ML-KEM", "ML-KEM-1024",MLKEMParameterSpec.ml_kem_1024, false, "2.16.840.1.101.3.4.4.3"),
+	ML_KEM_65("ML-KEM", "ML-KEM-768", MLKEMParameterSpec.ml_kem_768, false, "2.16.840.1.101.3.4.4.2"),
+    ML_KEM_44("ML-KEM", "ML-KEM-512", MLKEMParameterSpec.ml_kem_512, false, "2.16.840.1.101.3.4.4.1"),
+	
     // -----------------------------
     //  ML-KEM (KEM) HYBRID SCHEMES
     // -----------------------------
-    ML_KEM_768_ECDH_P256_SHA3_256("MLKEM768-ECDH-P256-SHA3-256","MLKEM768-ECDH-P256-SHA3-256",null, false, "1.3.6.1.5.5.7.6.59"),
+    ML_KEM_768_RSA_4096_SHA3_256("MLKEM768-RSA4096-SHA3-256", "MLKEM768-RSA4096-SHA3-256", null, false, "1.3.6.1.5.5.7.6.57"),
     ML_KEM_768_ECDH_P384_SHA3_256("MLKEM768-ECDH-P384-SHA3-256", "MLKEM768-ECDH-P384-SHA3-256", null, false, "1.3.6.1.5.5.7.6.60"),
-    ML_KEM_768_ECDH_BRAINPOOL_P256_SHA3_256("MLKEM768-ECDH-brainpoolP256r1-SHA3-256", "MLKEM768-ECDH-brainpoolP256r1-SHA3-256", null, false, "1.3.6.1.5.5.7.6.61"),
     ML_KEM_1024_ECDH_P384_SHA3_256("MLKEM1024-ECDH-P384-SHA3-256", "MLKEM1024-ECDH-P384-SHA3-256", null, false, "1.3.6.1.5.5.7.6.63"),
     ML_KEM_1024_ECDH_BRAINPOOL_P384_SHA3_256("MLKEM1024-ECDH-brainpoolP384r1-SHA3-256", "MLKEM1024-ECDH-brainpoolP384r1-SHA3-256", null, false, "1.3.6.1.5.5.7.6.64"),
     ML_KEM_1024_X448_SHA3_256("MLKEM1024-X448-SHA3-256", "MLKEM1024-X448-SHA3-256", null, false, "1.3.6.1.5.5.7.6.65"),
     ML_KEM_1024_ECDH_P521_SHA3_256("MLKEM1024-ECDH-P521-SHA3-256", "MLKEM1024-ECDH-P521-SHA3-256", null, false, "1.3.6.1.5.5.7.6.66"),
-	
-    // -----------------------------
-    //  ML-DSA (DSA) HYBRID SCHEMES
-    // -----------------------------
-	ML_DSA_44_ECDSA_P256_SHA256("MLDSA44-ECDSA-P256-SHA256", "MLDSA44-ECDSA-P256-SHA256", null, true, "1.3.6.1.5.5.7.6.40"),
-	ML_DSA_65_ECDSA_P256_SHA512("MLDSA65-ECDSA-P256-SHA512", "MLDSA65-ECDSA-P256-SHA512", null, true, "1.3.6.1.5.5.7.6.45"),
-	ML_DSA_65_ECDSA_P384_SHA512("MLDSA65-ECDSA-P384-SHA512", "MLDSA65-ECDSA-P384-SHA512", null, true, "1.3.6.1.5.5.7.6.46"),
-	ML_DSA_65_ECDSA_BRAINPOOL_P256_SHA512("MLDSA65-ECDSA-brainpoolP256r1-SHA512", "MLDSA65-ECDSA-brainpoolP256r1-SHA512", null, true, "1.3.6.1.5.5.7.6.47"),
-	ML_DSA_87_ECDSA_P384_SHA512("MLDSA87-ECDSA-P384-SHA512", "MLDSA87-ECDSA-P384-SHA512", null, true, "1.3.6.1.5.5.7.6.49"),
-	ML_DSA_87_ECDSA_BRAINPOOL_P384_SHA512("MLDSA87-ECDSA-brainpoolP384r1-SHA512", "MLDSA87-ECDSA-brainpoolP384r1-SHA512", null, true, "1.3.6.1.5.5.7.6.50"),
-	ML_DSA_87_ECDSA_P521_SHA512("MLDSA87-ECDSA-P521-SHA512", "MLDSA87-ECDSA-P521-SHA512", null, true, "1.3.6.1.5.5.7.6.54"),
-	
-    // -----------------------------
-    // SLH-DSA / SPHINCS+ (DSA)
-    // -----------------------------
-    SLH_DSA_128S("SLH-DSA", "SLH-DSA-SHAKE-128s", SLHDSAParameterSpec.slh_dsa_shake_128s, true,"2.16.840.1.101.3.4.3.26"),
-    SLH_DSA_128F("SLH-DSA", "SLH-DSA-SHAKE-128f", SLHDSAParameterSpec.slh_dsa_shake_128f, true,"2.16.840.1.101.3.4.3.27"),
-    SLH_DSA_192S("SLH-DSA", "SLH-DSA-SHAKE-192s", SLHDSAParameterSpec.slh_dsa_shake_192s, true,"2.16.840.1.101.3.4.3.28"),
-    SLH_DSA_192F("SLH-DSA", "SLH-DSA-SHAKE-192f", SLHDSAParameterSpec.slh_dsa_shake_192f, true,"2.16.840.1.101.3.4.3.29"),
-    SLH_DSA_256S("SLH-DSA", "SLH-DSA-SHAKE-256s", SLHDSAParameterSpec.slh_dsa_shake_256s, true,"2.16.840.1.101.3.4.3.30"),
-    SLH_DSA_256F("SLH-DSA", "SLH-DSA-SHAKE-256f", SLHDSAParameterSpec.slh_dsa_shake_256f, true,"2.16.840.1.101.3.4.3.31"),
-
+    
     // -----------------------------
     // ML-DSA (DSA)
     // -----------------------------
-    ML_DSA_44("ML-DSA", "ML-DSA-44", MLDSAParameterSpec.ml_dsa_44, true,"2.16.840.1.101.3.4.3.17"),
-    ML_DSA_65("ML-DSA", "ML-DSA-65", MLDSAParameterSpec.ml_dsa_65, true,"2.16.840.1.101.3.4.3.18"),
     ML_DSA_87("ML-DSA", "ML-DSA-87", MLDSAParameterSpec.ml_dsa_87, true,"2.16.840.1.101.3.4.3.19"),
-	
-	// -----------------------------
-	// ML-KEM (KEM)
-	// -----------------------------
-    ML_KEM_44("ML-KEM", "ML-KEM-512", MLKEMParameterSpec.ml_kem_512, false, "2.16.840.1.101.3.4.4.1"),
-    ML_KEM_65("ML-KEM", "ML-KEM-768", MLKEMParameterSpec.ml_kem_768, false, "2.16.840.1.101.3.4.4.2"),
-    ML_KEM_87("ML-KEM", "ML-KEM-1024", MLKEMParameterSpec.ml_kem_1024, false, "2.16.840.1.101.3.4.4.3");
+    ML_DSA_65("ML-DSA", "ML-DSA-65", MLDSAParameterSpec.ml_dsa_65, true,"2.16.840.1.101.3.4.3.18"),
+    ML_DSA_44("ML-DSA", "ML-DSA-44", MLDSAParameterSpec.ml_dsa_44, true,"2.16.840.1.101.3.4.3.17"),
+    
+    // -----------------------------
+    // SLH-DSA / SPHINCS+ (DSA)
+    // -----------------------------
+    SLH_DSA_256S("SLH-DSA", "SLH-DSA-SHAKE-256s", SLHDSAParameterSpec.slh_dsa_shake_256s, true, "2.16.840.1.101.3.4.3.30"),
+    SLH_DSA_256F("SLH-DSA", "SLH-DSA-SHAKE-256f", SLHDSAParameterSpec.slh_dsa_shake_256f, true, "2.16.840.1.101.3.4.3.31"),
+    SLH_DSA_192S("SLH-DSA", "SLH-DSA-SHAKE-192s", SLHDSAParameterSpec.slh_dsa_shake_192s, true, "2.16.840.1.101.3.4.3.28"),
+    SLH_DSA_192F("SLH-DSA", "SLH-DSA-SHAKE-192f", SLHDSAParameterSpec.slh_dsa_shake_192f, true, "2.16.840.1.101.3.4.3.29"),
+    SLH_DSA_128S("SLH-DSA", "SLH-DSA-SHAKE-128s", SLHDSAParameterSpec.slh_dsa_shake_128s, true, "2.16.840.1.101.3.4.3.26"),
+    SLH_DSA_128F("SLH-DSA", "SLH-DSA-SHAKE-128f", SLHDSAParameterSpec.slh_dsa_shake_128f, true, "2.16.840.1.101.3.4.3.27"),
+    
+    // -----------------------------
+    //  ML-DSA (DSA) HYBRID SCHEMES
+    // -----------------------------
+    ML_DSA_87_ECDSA_P521_SHA512("MLDSA87-ECDSA-P521-SHA512", "MLDSA87-ECDSA-P521-SHA512", null, true, "1.3.6.1.5.5.7.6.54"),
+	ML_DSA_87_ECDSA_BRAINPOOL_P384_SHA512("MLDSA87-ECDSA-brainpoolP384r1-SHA512", "MLDSA87-ECDSA-brainpoolP384r1-SHA512", null, true, "1.3.6.1.5.5.7.6.50"),
+	ML_DSA_87_ECDSA_P384_SHA512("MLDSA87-ECDSA-P384-SHA512", "MLDSA87-ECDSA-P384-SHA512", null, true, "1.3.6.1.5.5.7.6.49"),
+    ML_DSA_65_ECDSA_P384_SHA512("MLDSA65-ECDSA-P384-SHA512", "MLDSA65-ECDSA-P384-SHA512", null, true, "1.3.6.1.5.5.7.6.46");
+    
 	/**
      * The algorithm used for key pair generation.
      */

@@ -160,11 +160,11 @@ public class X509PQCBuilder {
     }
 
     private static ContentSigner getContentSigner(PrivateKey privk, PQCAlgorithms algorithm) throws Exception {
-        if (algorithm.canSign) { // Self signed certificate
+        /*if (algorithm.canSign) { // Self signed certificate
             return new JcaContentSignerBuilder(algorithm.bcName)
                     .setProvider("BC")
                     .build(privk);
-        }
+        }*/
 
         // KEM algorithms (ML-KEM) cannot sign.
         return new UnsignedContentSigner(); // RFC 9925

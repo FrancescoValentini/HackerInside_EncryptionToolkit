@@ -34,9 +34,9 @@ public enum ApplicationPreferences {
     
     /**
      * Default hash algorithm used for cryptographic operations.
-     * Default value: "SHA256" (from HashAlgorithm.SHA256)
+     * Default value: "SHA384" (from HashAlgorithm.SHA384)
      */
-    HASH_ALGORITHM("DEFAULT_HASH_ALGORITHM", HashAlgorithm.SHA256.toString()),
+    HASH_ALGORITHM("DEFAULT_HASH_ALGORITHM", HashAlgorithm.SHA384.toString()),
     
     /**
      * Default symmetric cipher algorithm used for encryption/decryption.

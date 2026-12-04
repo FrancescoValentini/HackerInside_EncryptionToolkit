@@ -5,12 +5,14 @@ import java.awt.CardLayout;
 import java.awt.EventQueue;
 import java.awt.FlowLayout;
 
+import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
+import javax.swing.JRadioButton;
 import javax.swing.SwingConstants;
 import javax.swing.text.AbstractDocument;
 
@@ -22,10 +24,11 @@ import it.hackerinside.etk.GUI.ETKContext;
 import it.hackerinside.etk.GUI.FileDialogUtils;
 import it.hackerinside.etk.GUI.TwoLetterFilter;
 import it.hackerinside.etk.GUI.Utils;
-import it.hackerinside.etk.Utils.X509Builder;
+import it.hackerinside.etk.Utils.X509PQCBuilder;
 import it.hackerinside.etk.core.Models.ApplicationPreferences;
 import it.hackerinside.etk.core.Models.DefaultExtensions;
 import it.hackerinside.etk.core.Models.HashAlgorithm;
+import it.hackerinside.etk.core.Models.PQCAlgorithms;
 import it.hackerinside.etk.core.Models.SymmetricAlgorithms;
 import it.hackerinside.etk.core.keystore.AbstractKeystore;
 import it.hackerinside.etk.core.keystore.PKCS12Keystore;
@@ -73,6 +76,8 @@ public class SetupForm {
 
 	private char[] keystorePassword;
 	private JCheckBox chckbSkipCert;
+	private JRadioButton rbEncryption;
+	private JRadioButton rbSignature;
 
 	/**
 	 * Launch the application.
@@ -274,70 +279,94 @@ public class SetupForm {
         txtbCommonName.setColumns(10);
         txtbCommonName.setBounds(201, 50, 455, 23);
         certPanel.add(txtbCommonName);
-        
+
         JLabel lblCommonName = new JLabel("Common Name:");
         lblCommonName.setFont(new Font("Tahoma", Font.PLAIN, 14));
         lblCommonName.setBounds(45, 53, 146, 17);
         certPanel.add(lblCommonName);
-        
-        JLabel lblCountryCode = new JLabel("Country Code:");
-        lblCountryCode.setFont(new Font("Tahoma", Font.PLAIN, 14));
-        lblCountryCode.setBounds(45, 121, 146, 17);
-        certPanel.add(lblCountryCode);
-        
+
+        txtbStateName = new JTextField();
+        txtbStateName.setFont(new Font("Tahoma", Font.PLAIN, 14));
+        txtbStateName.setColumns(10);
+        txtbStateName.setBounds(201, 84, 455, 23);
+        certPanel.add(txtbStateName);
+
+        JLabel lblStateName = new JLabel("State Name:");
+        lblStateName.setFont(new Font("Tahoma", Font.PLAIN, 14));
+        lblStateName.setBounds(45, 87, 146, 17);
+        certPanel.add(lblStateName);
+
         txtbCountryCode = new JTextField();
         txtbCountryCode.setFont(new Font("Tahoma", Font.PLAIN, 14));
         txtbCountryCode.setColumns(10);
         txtbCountryCode.setBounds(201, 118, 85, 23);
         ((AbstractDocument) txtbCountryCode.getDocument()).setDocumentFilter(new TwoLetterFilter());
         certPanel.add(txtbCountryCode);
-        
-        txtbStateName = new JTextField();
-        txtbStateName.setFont(new Font("Tahoma", Font.PLAIN, 14));
-        txtbStateName.setColumns(10);
-        txtbStateName.setBounds(201, 84, 455, 23);
-        certPanel.add(txtbStateName);
-        
-        JLabel lblStateName = new JLabel("State Name:");
-        lblStateName.setFont(new Font("Tahoma", Font.PLAIN, 14));
-        lblStateName.setBounds(45, 87, 146, 17);
-        certPanel.add(lblStateName);
-        
+
+        JLabel lblCountryCode = new JLabel("Country Code:");
+        lblCountryCode.setFont(new Font("Tahoma", Font.PLAIN, 14));
+        lblCountryCode.setBounds(45, 121, 146, 17);
+        certPanel.add(lblCountryCode);
+
         spinnerExpDays = new JSpinner();
         spinnerExpDays.setFont(new Font("Tahoma", Font.PLAIN, 16));
         spinnerExpDays.setModel(new SpinnerNumberModel(Integer.valueOf(1095), Integer.valueOf(1), null, Integer.valueOf(1)));
         spinnerExpDays.setBounds(201, 155, 85, 23);
         certPanel.add(spinnerExpDays);
-        
+
         JLabel lblExpire = new JLabel("Expire (Days):");
         lblExpire.setFont(new Font("Tahoma", Font.PLAIN, 14));
         lblExpire.setBounds(45, 157, 146, 17);
         certPanel.add(lblExpire);
-        
-        JLabel lblNewLabel_1_1 = new JLabel("<html>\r\nThis procedure generates a private key and a self-signed X.509 certificate.\r\nThe cryptographic algorithm used is Elliptic Curve Cryptography (ECC) based on the NIST P-384 curve.\r\n<br><br>\r\n<center><b>WARNING</b></center><br />\r\nIf you lose the private key password, the private key cannot be recovered and access to it will be permanently lost. Be sure to store it securely in a safe place.\r\n<br><br>\r\n\r\n<p color=\"red\">\r\nA self-signed certificate is not signed by a recognized Certificate Authority (CA) and, therefore, has no legal value for trustworthy identification by third parties.\r\n</p>\r\n</html>");
+
+        // Certificate usage: Encryption (default) or Signature
+        JLabel lblUsage = new JLabel("Certificate for:");
+        lblUsage.setFont(new Font("Tahoma", Font.PLAIN, 14));
+        lblUsage.setBounds(45, 194, 146, 17);
+        certPanel.add(lblUsage);
+
+        rbEncryption = new JRadioButton("Encryption (default)");
+        rbEncryption.setFont(new Font("Tahoma", Font.PLAIN, 14));
+        rbEncryption.setBounds(201, 190, 200, 23);
+        rbEncryption.setSelected(true);
+        certPanel.add(rbEncryption);
+
+        rbSignature = new JRadioButton("Signature");
+        rbSignature.setFont(new Font("Tahoma", Font.PLAIN, 14));
+        rbSignature.setBounds(411, 190, 200, 23);
+        certPanel.add(rbSignature);
+
+        ButtonGroup usageGroup = new ButtonGroup();
+        usageGroup.add(rbEncryption);
+        usageGroup.add(rbSignature);
+
+        // Skip generation
+        chckbSkipCert = new JCheckBox("Skip certificate generation");
+        chckbSkipCert.setFont(new Font("Tahoma", Font.PLAIN, 16));
+        chckbSkipCert.setBounds(45, 226, 241, 23);
+        chckbSkipCert.addItemListener(e -> {
+            boolean enabled = !chckbSkipCert.isSelected();
+            txtbCommonName.setEnabled(enabled);
+            txtbCountryCode.setEnabled(enabled);
+            txtbStateName.setEnabled(enabled);
+            spinnerExpDays.setEnabled(enabled);
+            rbEncryption.setEnabled(enabled);
+            rbSignature.setEnabled(enabled);
+        });
+        certPanel.add(chckbSkipCert);
+
+        JLabel lblNewLabel_1_1 = new JLabel("<html>\r\nThis procedure generates a private key and a self-signed X.509 certificate using <b>Post-Quantum Cryptography (PQC)</b>, designed to stay secure even against attacks from quantum computers.\r\n<br><br>\r\n<center><b>WARNING</b></center>\r\nIf you lose the private key password, the private key cannot be recovered and access to it will be permanently lost. Be sure to store it securely in a safe place.\r\n<br><br>\r\n<p color=\"red\">\r\nA self-signed certificate is not signed by a recognized Certificate Authority (CA) and, therefore, has no legal value for trustworthy identification by third parties.\r\n</p>\r\n</html>");
         lblNewLabel_1_1.setVerticalAlignment(SwingConstants.TOP);
         lblNewLabel_1_1.setHorizontalAlignment(SwingConstants.LEFT);
-        lblNewLabel_1_1.setFont(new Font("Tahoma", Font.PLAIN, 15));
-        lblNewLabel_1_1.setBounds(30, 243, 639, 211);
+        lblNewLabel_1_1.setFont(new Font("Tahoma", Font.PLAIN, 14));
+        lblNewLabel_1_1.setBounds(30, 262, 639, 195);
         certPanel.add(lblNewLabel_1_1);
+        
         
         cardPanel.add(welcomePanel, "Step0");
         cardPanel.add(selectionPanel, "Step1");
         cardPanel.add(keystorePanel, "Step2");
         cardPanel.add(certPanel, "Step3");
-        
-        chckbSkipCert = new JCheckBox("Skip certificate generation");
-        chckbSkipCert.setFont(new Font("Tahoma", Font.PLAIN, 16));
-        chckbSkipCert.setBounds(45, 196, 241, 23);
-        
-        chckbSkipCert.addItemListener(e -> {
-            txtbCommonName.setEnabled(!chckbSkipCert.isSelected());
-            txtbCountryCode.setEnabled(!chckbSkipCert.isSelected());
-            txtbStateName.setEnabled(!chckbSkipCert.isSelected());
-            spinnerExpDays.setEnabled(!chckbSkipCert.isSelected());
-        });
-        
-        certPanel.add(chckbSkipCert);
         cardPanel.add(finalPanel, "Step4");
 
         frame.getContentPane().add(cardPanel, BorderLayout.CENTER);
@@ -579,12 +608,16 @@ public class SetupForm {
             if (pwd == null) return false;
 
             Security.addProvider(new BouncyCastleProvider());
-
-            KeyPair      keyPair = X509Builder.generateECKeyPair("secp384r1");
+            PQCAlgorithms algo = null;
+            
+            if(rbEncryption.isSelected()) algo = PQCAlgorithms.ML_KEM_87;
+            else algo = PQCAlgorithms.ML_DSA_87;
+            
+            KeyPair      keyPair = X509PQCBuilder.generatePQCKeyPair(algo);
             PrivateKey   privk   = keyPair.getPrivate();
             PublicKey    pubk    = keyPair.getPublic();
 
-            X509Certificate crt = X509Builder.buildCertificate(name, cc, state, expDays, pubk, privk);
+            X509Certificate crt = X509PQCBuilder.buildPQCCertificate(name, cc, state, expDays, pubk, privk, algo);
 
             saveCertificateToKeystore(ksMaster, alias, pwd, privk, crt);
 
