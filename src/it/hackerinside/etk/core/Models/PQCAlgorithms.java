@@ -122,6 +122,16 @@ public enum PQCAlgorithms {
     }
     
     /**
+     * Checks whether an X.509 certificate uses a supported PQC algorithm.
+     *
+     * @param cert the X509 certificate
+     * @return true if the certificate uses a supported PQC algorithm
+     */
+    public static boolean isPQC(X509Certificate cert) {
+        return fromCertificate(cert) != null;
+    }
+    
+    /**
      * Returns the string identifier used in the BouncyCastle API for this algorithm.
      * 
      * @return the BC name of the algorithm

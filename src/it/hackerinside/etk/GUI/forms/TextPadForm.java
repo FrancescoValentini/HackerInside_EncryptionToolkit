@@ -60,6 +60,7 @@ import it.hackerinside.etk.Utils.X509Utils;
 import it.hackerinside.etk.core.Models.DefaultExtensions;
 import it.hackerinside.etk.core.Models.EncodingOption;
 import it.hackerinside.etk.core.Models.KeyUsageProfile;
+import it.hackerinside.etk.core.Models.PQCAlgorithms;
 import it.hackerinside.etk.core.Models.SymmetricAlgorithms;
 import it.hackerinside.etk.core.Services.DecryptionService;
 import it.hackerinside.etk.core.Services.EncryptionService;
@@ -460,10 +461,11 @@ public class TextPadForm {
 			    cert -> {
 			        String alg = cert.getPublicKey().getAlgorithm();
 			        boolean validCert = ctx.hideInvalidCerts() ? X509Utils.checkTimeValidity(cert) : true;
+			        boolean showNonPqc = ctx.disableNonPqcKeys() ? PQCAlgorithms.isPQC(cert) : true;
 				    boolean hideECC = ctx.usePKCS11() && !ctx.isPkcs11SignOnly()
 				    		&& alg != null && alg.toUpperCase().contains("EC");
 				    boolean validKeyUsages = ctx.validateKeyUsages() ? X509KeyUsageValidator.hasKeyUsage(cert, X509KeyUsageValidator.Mode.ANY, KeyUsageProfile.ENCRYPTION) : true;
-			        return alg != null && validCert && !alg.toUpperCase().contains("DSA") && !hideECC && validKeyUsages;
+			        return alg != null && validCert && !alg.toUpperCase().contains("DSA") && !hideECC && validKeyUsages && showNonPqc;
 			    }
 			);
 	}

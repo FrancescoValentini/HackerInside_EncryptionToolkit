@@ -127,7 +127,12 @@ public enum ApplicationPreferences {
 	REMOTE_KEYSTORE_USE_CUSTOM_CERT("REMOTE_KEYSTORE_USE_CUSTOM_CERT","false"),
 
 	/** Custom certificate used for the remote keystore. */
-	REMOTE_KEYSTORE_CUSTOM_CERT("REMOTE_KEYSTORE_CUSTOM_CERT","");
+	REMOTE_KEYSTORE_CUSTOM_CERT("REMOTE_KEYSTORE_CUSTOM_CERT",""),
+	
+	/** Prevents non-PQC keys from being used for signing and encryption. 
+	 * They remain available for signature verification and decryption.
+	 */
+	DISABLE_NON_PQC_KEYS("DISABLE_NON_PQC_KEYS","false");
 
     
     private final String key;

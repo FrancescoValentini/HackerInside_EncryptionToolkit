@@ -34,6 +34,7 @@ import it.hackerinside.etk.core.Models.DefaultExtensions;
 import it.hackerinside.etk.core.Models.EncodingOption;
 import it.hackerinside.etk.core.Models.HashAlgorithm;
 import it.hackerinside.etk.core.Models.KeyUsageProfile;
+import it.hackerinside.etk.core.Models.PQCAlgorithms;
 import it.hackerinside.etk.core.Services.SignService;
 
 import javax.swing.JCheckBox;
@@ -313,8 +314,9 @@ public class SignForm {
 			    cert -> {
 			        String alg = cert.getPublicKey().getAlgorithm();
 			        boolean validCert = ctx.hideInvalidCerts() ? X509Utils.checkTimeValidity(cert) : true;
+			        boolean showNonPqc = ctx.disableNonPqcKeys() ? PQCAlgorithms.isPQC(cert) : true;
 				    boolean validKeyUsages = ctx.validateKeyUsages() ? X509KeyUsageValidator.hasKeyUsage(cert, X509KeyUsageValidator.Mode.ANY, KeyUsageProfile.DIGITAL_SIGNATURE) : true;
-			        return alg != null && validCert && !alg.contains("ML-KEM") && validKeyUsages;
+			        return alg != null && validCert && !alg.contains("ML-KEM") && validKeyUsages && showNonPqc;
 			    }
 			);
 	}

@@ -735,6 +735,29 @@ public class ETKContext {
         return Boolean.parseBoolean(vValKeyUsage);
     }
     
+    /**
+     * Sets whether non-PQC keys should be disabled for signing and encryption.
+     * @param vDisableNonPqcKeys
+     */
+    public void setDisableNonPqcKeys(boolean vDisableNonPqcKeys) {
+        preferences.put(
+            ApplicationPreferences.DISABLE_NON_PQC_KEYS.getKey(),
+            Boolean.toString(vDisableNonPqcKeys)
+        );
+    }
+
+    /**
+     * Returns whether non-PQC keys should be disabled for signing and encryption.
+     * @return
+     */
+    public boolean disableNonPqcKeys() {
+        String vDisableNonPqcKeys = preferences.get(
+            ApplicationPreferences.DISABLE_NON_PQC_KEYS.getKey(),
+            ApplicationPreferences.DISABLE_NON_PQC_KEYS.getValue()
+        );
+        return Boolean.parseBoolean(vDisableNonPqcKeys);
+    }
+    
     public String getVisibleColumns() {
         String vcolumns = preferences.get(
                 ApplicationPreferences.CERTIFICATE_TABLE_COLUMNS.getKey(),

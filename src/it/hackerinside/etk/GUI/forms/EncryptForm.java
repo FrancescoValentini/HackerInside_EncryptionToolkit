@@ -50,6 +50,7 @@ import it.hackerinside.etk.core.Models.CryptoLimits;
 import it.hackerinside.etk.core.Models.DefaultExtensions;
 import it.hackerinside.etk.core.Models.EncodingOption;
 import it.hackerinside.etk.core.Models.KeyUsageProfile;
+import it.hackerinside.etk.core.Models.PQCAlgorithms;
 import it.hackerinside.etk.core.Models.SymmetricAlgorithms;
 import it.hackerinside.etk.core.Services.EncryptionService;
 import it.hackerinside.etk.core.keystore.AbstractKeystore;
@@ -466,7 +467,7 @@ public class EncryptForm {
 		}
 		
 		// Certificate Recipient
-		if(recipient != null && Utils.acceptX509Certificate(recipient) && (ctx.validateKeyUsages() ? Utils.validateCertFlags(recipient, KeyUsageProfile.ENCRYPTION) : true)) {
+		if(recipient != null && Utils.acceptX509Certificate(recipient) && checkMixedRecipients(recipient) && (ctx.validateKeyUsages() ? Utils.validateCertFlags(recipient, KeyUsageProfile.ENCRYPTION) : true)) {
 			recipients.add(recipient);
 			Object selectedCert = cmbRecipientCert.getSelectedItem();
 			
@@ -480,6 +481,33 @@ public class EncryptForm {
 			recipient = null;
 			return;
 		}
+	}
+	
+	private boolean checkMixedRecipients(X509Certificate recipient) {
+	    boolean recipientIsPQC = PQCAlgorithms.isPQC(recipient);
+
+	    for (X509Certificate cert : recipients) {
+	        if (cert.equals(recipient)) {
+	            continue;
+	        }
+
+	        if (PQCAlgorithms.isPQC(cert) != recipientIsPQC) { // Mixed recipient found, prompt the user
+	        	return DialogUtils.showConfirmBox(
+	        	        null,
+	        	        "Security Warning: Mixed Recipient Certificates",
+	        	        "The recipient list contains a mixture of Post-Quantum and classical certificates.",
+	        	        "Mixing Post-Quantum Cryptography (PQC) and classical cryptographic certificates "
+	        	        + "in the same encrypted communication may compromise the intended security guarantees.\n\n"
+	        	        + "All recipients should use certificates based on the same cryptographic security "
+	        	        + "approach to ensure consistent protection against both classical and quantum attacks.\n\n"
+	        	        + "Do you want to accept this security risk and continue?\n\n"
+	        	        + "Press OK to continue or Cancel to abort.",
+	        	        JOptionPane.WARNING_MESSAGE
+	        	);
+	        }
+	    }
+
+	    return true; // No mixed recipients
 	}
 
 	/**
@@ -501,8 +529,9 @@ public class EncryptForm {
 			    cert -> {
 			        String alg = cert.getPublicKey().getAlgorithm();
 			        boolean validCert = ctx.hideInvalidCerts() ? X509Utils.checkTimeValidity(cert) : true;
+			        boolean showNonPqc = ctx.disableNonPqcKeys() ? PQCAlgorithms.isPQC(cert) : true;
 				    boolean validKeyUsages = ctx.validateKeyUsages() ? X509KeyUsageValidator.hasKeyUsage(cert, X509KeyUsageValidator.Mode.ANY, KeyUsageProfile.ENCRYPTION) : true;
-			        return alg != null && validCert && !alg.toUpperCase().contains("DSA") && validKeyUsages;
+			        return alg != null && validCert && !alg.toUpperCase().contains("DSA") && validKeyUsages && showNonPqc;
 			    }
 			);
 	}

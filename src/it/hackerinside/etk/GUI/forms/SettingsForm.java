@@ -111,6 +111,7 @@ public class SettingsForm {
 	private JCheckBox chckbxNewCheckBox;
 	private JPasswordField passwordField;
 	private JPasswordField txtbSyncKey;
+	private JCheckBox chckbxDisableNonPqc;
 
 	/**
 	 * Launch the application.
@@ -252,6 +253,12 @@ public class SettingsForm {
 		panel.add(spnBufferSize);
 		panel.add(spnCacheTimeout);
 		panel.add(chckbPasswordCache);
+		
+		chckbxDisableNonPqc = new JCheckBox("Disable non PQC keys");
+		chckbxDisableNonPqc.setToolTipText("Prevents non-PQC keys from being used for signing and encryption. \r\nThey remain available for signature verification and decryption.");
+		chckbxDisableNonPqc.setFont(new Font("Tahoma", Font.PLAIN, 16));
+		chckbxDisableNonPqc.setBounds(301, 222, 386, 29);
+		panel.add(chckbxDisableNonPqc);
 		
 		JPanel panel_1 = new JPanel();
 		tabbedPane.addTab("Algorithms", null, panel_1, null);
@@ -935,6 +942,8 @@ public class SettingsForm {
 		txtbRemotePwd.setText(ctx.getRemoteKeystorePwd());
 		chckbUseRemoteKeystore.setSelected(ctx.isUseRemoteKeystore());
 		
+		chckbxDisableNonPqc.setSelected(ctx.disableNonPqcKeys());
+		
 		try {
 			txtbSyncKey.setText(Base64.getEncoder().encodeToString(ctx.getRemoteKeystoreSyncKey()));
 		}catch(Exception e) {
@@ -988,7 +997,8 @@ public class SettingsForm {
 		ctx.setRemoteKeystoreUrl(txtbKeystoreServer.getText());
 		ctx.setRemoteKeystoreUser(txtbRemoteUser.getText());
 		ctx.setRemoteKeystorePwd(new String(txtbRemotePwd.getPassword()));
-		//ctx.setUseRemoteKeystore(chckbUseRemoteKeystore.isSelected());
+		ctx.setDisableNonPqcKeys(chckbxDisableNonPqc.isSelected());
+		
 		
 		String selected = listboxCertificateTableColumns
 		        .getSelectedValuesList()
