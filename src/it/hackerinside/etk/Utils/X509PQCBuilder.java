@@ -14,8 +14,6 @@ import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.operator.ContentSigner;
-import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
-
 import it.hackerinside.etk.core.Models.PQCAlgorithms;
 
 
@@ -160,13 +158,6 @@ public class X509PQCBuilder {
     }
 
     private static ContentSigner getContentSigner(PrivateKey privk, PQCAlgorithms algorithm) throws Exception {
-        /*if (algorithm.canSign) { // Self signed certificate
-            return new JcaContentSignerBuilder(algorithm.bcName)
-                    .setProvider("BC")
-                    .build(privk);
-        }*/
-
-        // KEM algorithms (ML-KEM) cannot sign.
         return new UnsignedContentSigner(); // RFC 9925
     }
 }

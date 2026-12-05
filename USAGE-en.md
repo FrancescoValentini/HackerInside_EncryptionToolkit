@@ -6,22 +6,21 @@ On first startup, if the **PKCS#12 keystore** of trusted certificates is not pre
 
 In this window, you can:
 
-* choose where to create and save the keystores;
+- choose where to create and save the keystores;
 - **Optional:** Choose your desired encryption and hashing algorithms 
-* generate a *self-signed* digital certificate with **NIST P-384** keys.
+- Generate a digital certificate. The certificate can be used either for signing or for encryption, these two purposes are not interchangeable. The default options are:
+   - **Encryption certificate:** `ML-KEM-1024`
+   - **Digital signature certificate:** `ML-DSA-87`
 
 >[!NOTE]
-> **Choice of algorithms:** By default the software chooses `AES-256-CBC` and `SHA-256` however alternative configurations are possible:
+> **Choice of algorithms:** By default the software chooses `AES-256-GCM` and `SHA-384` however alternative configurations are possible:
 > 
 > **Maximum security**
 > - **Encryption:** `AES-256-GCM` or `ChaCha20-Poly1305`
 > - **Hash:** `SHA-384` or `SHA-512`
-> - **Asymmetric keys:** `NIST P-384`, `NIST P-521`, or PQC algorithms
+> - **Asymmetric keys:** Encryption: `ML-KEM-1024`, Signature: `ML-DSA-87` o `SLH-DSA-SHAKE-256s`
 >
-> **Better Compatibility**
-> - **Encryption:** `AES-128-CBC` or `AES-256-CBC`
-> - **Hash:** `SHA-256`
-> - **Asymmetric Keys:** `RSA-3072` or `RSA-8192`
+
 ---
 
 ### 🔐 Encryption (Encrypt)
@@ -76,6 +75,26 @@ In this window, you can:
    * For `.p7s` files (*Detached* signatures), a second dialog will appear to select the content to verify.
 2. Wait for the verification process to complete and review the result displayed by the software.
    To export the content (only for *Enveloping* signatures), click **Export Content**.
+
+## Legacy Cryptographic Algorithms
+
+In light of recent developments and recommendations concerning the transition to Post-Quantum Cryptography (PQC), traditional elliptic-curve cryptographic algorithms are now considered **legacy algorithms** within this project.
+
+This decision reflects the long-term direction of the cryptographic ecosystem and the need to progressively adopt quantum-resistant alternatives.
+
+Existing support is retained for compatibility purposes. The software still supports key generation using the following elliptic curves:
+
+- `secp384r1`
+- `secp521r1`
+- `brainpoolP384r1`
+- `brainpoolP512r1`
+
+These algorithms should not be considered the preferred choice for new deployments. Their availability is maintained primarily for interoperability and backward compatibility.
+
+**References:**
+- [NSA – Advises Immediate Transition to Post-Quantum Cryptography](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
+- [Google – Supporting the U.S. government's guidance on post-quantum cryptography](https://blog.google/innovation-and-ai/technology/safety-security/post-quantum-cryptography-statement/)
+
 
 
 ## 🧱 PKCS#11
