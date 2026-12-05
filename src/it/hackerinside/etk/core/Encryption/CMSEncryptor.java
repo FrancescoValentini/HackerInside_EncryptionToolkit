@@ -7,7 +7,6 @@ import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.security.InvalidAlgorithmParameterException;
-import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.MessageDigest;
@@ -20,7 +19,6 @@ import java.security.cert.X509Certificate;
 import java.security.interfaces.ECPublicKey;
 import java.security.spec.ECGenParameterSpec;
 import java.security.spec.MGF1ParameterSpec;
-import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -362,18 +360,7 @@ public class CMSEncryptor implements Encryptor {
      */    
     private RecipientInfoGenerator buildPQCRecipientInfo(X509Certificate recipientCert) throws Exception {
         ASN1ObjectIdentifier keyWrapAlg = encryptionAlgorithm.suggestedKeyWrap();
-
         PublicKey pub = recipientCert.getPublicKey();
-        SubjectPublicKeyInfo spki = SubjectPublicKeyInfo.getInstance(pub.getEncoded());
-        ASN1ObjectIdentifier keyOid = spki.getAlgorithm().getAlgorithm();
- 
-        if (PQCAlgorithms.getPureKems().contains(keyOid)) {
-            // Re-parse with the exact parameter set, not the generic "ML-KEM"
-            KeyFactory kf = KeyFactory.getInstance(keyOid.getId(), "BC");
-            pub = kf.generatePublic(new X509EncodedKeySpec(spki.getEncoded()));
-        }
-        // composite OIDs: use the key as-is
-
         return new JceKEMRecipientInfoGenerator(getSKI(recipientCert), pub, keyWrapAlg)
                 .setProvider("BC");
     }

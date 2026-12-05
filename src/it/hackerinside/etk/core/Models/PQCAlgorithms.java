@@ -27,13 +27,20 @@ public enum PQCAlgorithms {
     // -----------------------------
     //  ML-KEM (KEM) HYBRID SCHEMES
     // -----------------------------
+    /*
+     * TEMPORARILY DISABLED
+     *
+     * Composite ML-KEM algorithms are currently based on
+     * draft-ietf-lamps-pq-composite-kem-24, which has not yet
+     * been published as a final RFC.
+     
     ML_KEM_768_RSA_4096_SHA3_256("MLKEM768-RSA4096-SHA3-256", "MLKEM768-RSA4096-SHA3-256", null, false, "1.3.6.1.5.5.7.6.57"),
     ML_KEM_768_ECDH_P384_SHA3_256("MLKEM768-ECDH-P384-SHA3-256", "MLKEM768-ECDH-P384-SHA3-256", null, false, "1.3.6.1.5.5.7.6.60"),
     ML_KEM_1024_ECDH_P384_SHA3_256("MLKEM1024-ECDH-P384-SHA3-256", "MLKEM1024-ECDH-P384-SHA3-256", null, false, "1.3.6.1.5.5.7.6.63"),
     ML_KEM_1024_ECDH_BRAINPOOL_P384_SHA3_256("MLKEM1024-ECDH-brainpoolP384r1-SHA3-256", "MLKEM1024-ECDH-brainpoolP384r1-SHA3-256", null, false, "1.3.6.1.5.5.7.6.64"),
     ML_KEM_1024_X448_SHA3_256("MLKEM1024-X448-SHA3-256", "MLKEM1024-X448-SHA3-256", null, false, "1.3.6.1.5.5.7.6.65"),
     ML_KEM_1024_ECDH_P521_SHA3_256("MLKEM1024-ECDH-P521-SHA3-256", "MLKEM1024-ECDH-P521-SHA3-256", null, false, "1.3.6.1.5.5.7.6.66"),
-    
+    */
     // -----------------------------
     // ML-DSA (DSA)
     // -----------------------------
@@ -53,12 +60,14 @@ public enum PQCAlgorithms {
     
     // -----------------------------
     //  ML-DSA (DSA) HYBRID SCHEMES
+    // RFC 10073 - Composite Module-Lattice-Based Digital Signature Algorithm (ML-DSA) for Use in X.509 Public Key Infrastructure 
     // -----------------------------
     ML_DSA_87_ECDSA_P521_SHA512("MLDSA87-ECDSA-P521-SHA512", "MLDSA87-ECDSA-P521-SHA512", null, true, "1.3.6.1.5.5.7.6.54"),
 	ML_DSA_87_ECDSA_BRAINPOOL_P384_SHA512("MLDSA87-ECDSA-brainpoolP384r1-SHA512", "MLDSA87-ECDSA-brainpoolP384r1-SHA512", null, true, "1.3.6.1.5.5.7.6.50"),
 	ML_DSA_87_ECDSA_P384_SHA512("MLDSA87-ECDSA-P384-SHA512", "MLDSA87-ECDSA-P384-SHA512", null, true, "1.3.6.1.5.5.7.6.49"),
     ML_DSA_65_ECDSA_P384_SHA512("MLDSA65-ECDSA-P384-SHA512", "MLDSA65-ECDSA-P384-SHA512", null, true, "1.3.6.1.5.5.7.6.46");
     
+	
 	/**
      * The algorithm used for key pair generation.
      */
