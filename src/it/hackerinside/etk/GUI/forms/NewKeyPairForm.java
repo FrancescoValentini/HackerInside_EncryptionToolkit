@@ -326,7 +326,7 @@ public class NewKeyPairForm {
         
         // WARNING + GENERATE
         
-        lblWarning = new JLabel("<html>\r\n<p color=\"red\">\r\nA self-signed certificate is not signed by a recognized Certificate Authority (CA) and, therefore, has no legal value for trustworthy identification by third parties.\r\n</p>\r\n</html>");
+        lblWarning = new JLabel("<html>\r\n<p color=\"red\">\r\nThis certificate is not signed by a recognized Certificate Authority (CA) and, therefore, has no legal value for trustworthy identification by third parties.\r\n</p>\r\n</html>");
         lblWarning.setVerticalAlignment(SwingConstants.TOP);
         lblWarning.setHorizontalAlignment(SwingConstants.CENTER);
         lblWarning.setFont(new Font("Tahoma", Font.PLAIN, 15));
