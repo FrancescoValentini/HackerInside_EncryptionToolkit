@@ -28,6 +28,7 @@ import it.hackerinside.etk.GUI.FileDialogUtils;
 import it.hackerinside.etk.GUI.TimeUtils;
 import it.hackerinside.etk.GUI.Utils;
 import it.hackerinside.etk.GUI.DTOs.CertificateWrapper;
+import it.hackerinside.etk.GUI.Renderer.ComboBoxCertificateRenderer;
 import it.hackerinside.etk.Utils.X509KeyUsageValidator;
 import it.hackerinside.etk.Utils.X509Utils;
 import it.hackerinside.etk.core.Models.DefaultExtensions;
@@ -125,8 +126,10 @@ public class SignForm {
 		JPanel panel = new JPanel();
 		frmSign.getContentPane().add(panel, BorderLayout.CENTER);
 		
-		cmbSignerCert = new JComboBox();
+		cmbSignerCert = new JComboBox<CertificateWrapper>();
 		cmbSignerCert.setFont(new Font("Tahoma", Font.PLAIN, 16));
+		cmbSignerCert.setRenderer(new ComboBoxCertificateRenderer());
+
 		
 		JLabel lblNewLabel = new JLabel("Signer Certificate");
 		lblNewLabel.setFont(new Font("Tahoma", Font.PLAIN, 16));
