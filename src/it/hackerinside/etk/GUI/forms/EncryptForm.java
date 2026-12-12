@@ -40,6 +40,8 @@ import it.hackerinside.etk.GUI.DTOs.ETKRecipient;
 import it.hackerinside.etk.GUI.DTOs.PasswordTableRow;
 import it.hackerinside.etk.GUI.DTOs.SecretKeyTableRow;
 import it.hackerinside.etk.GUI.DTOs.SecretKeyWrapper;
+import it.hackerinside.etk.GUI.Renderer.ComboBoxCertificateRenderer;
+import it.hackerinside.etk.GUI.Renderer.ETKRecipientRenderer;
 import it.hackerinside.etk.Utils.FileSizeFormatter;
 import it.hackerinside.etk.Utils.X509CertificateLoader;
 import it.hackerinside.etk.Utils.X509KeyUsageValidator;
@@ -48,6 +50,7 @@ import it.hackerinside.etk.core.Models.CryptoLimits;
 import it.hackerinside.etk.core.Models.DefaultExtensions;
 import it.hackerinside.etk.core.Models.EncodingOption;
 import it.hackerinside.etk.core.Models.KeyUsageProfile;
+import it.hackerinside.etk.core.Models.PQCAlgorithms;
 import it.hackerinside.etk.core.Models.SymmetricAlgorithms;
 import it.hackerinside.etk.core.Services.EncryptionService;
 import it.hackerinside.etk.core.keystore.AbstractKeystore;
@@ -80,7 +83,7 @@ public class EncryptForm {
 	private JFrame frmEncrypt;
 	private JTextField txtbCertFile;
 	private JTextField txtbOutputFile;
-	private JComboBox cmbEncAlgorithm;
+	private JComboBox<SymmetricAlgorithms> cmbEncAlgorithm;
 	private JCheckBox chckbPemOutput;
 	private JProgressBar progressBarEncrypt;
     private long startTime;
@@ -106,7 +109,7 @@ public class EncryptForm {
 	private JComboBox<SecretKeyWrapper> cmbSymmetricKeys;
 	private JPanel pnlSymmetric;
 	private JTabbedPane tabbedPane;
-	private JComboBox cmbRecipientCert;
+	private JComboBox<CertificateWrapper> cmbRecipientCert;
 	private JPanel pwdPanel;
 	private JPasswordField txtbPassword;
 
@@ -240,7 +243,7 @@ public class EncryptForm {
 		lblEncryptionAlgorithm.setBounds(10, 29, 173, 20);
 		panel_1_1.add(lblEncryptionAlgorithm);
 		
-		cmbEncAlgorithm = new JComboBox();
+		cmbEncAlgorithm = new JComboBox<SymmetricAlgorithms>();
 		cmbEncAlgorithm.setFont(new Font("Tahoma", Font.PLAIN, 16));
 		cmbEncAlgorithm.setBounds(192, 25, 214, 28);
 		panel_1_1.add(cmbEncAlgorithm);
@@ -400,10 +403,6 @@ public class EncryptForm {
 			}
 		});
 		
-		encryptionService = new EncryptionService(ctx);
-		populateSymmetricAlgorithms(cmbEncAlgorithm);
-		populateKnowCerts(cmbRecipientCert);
-		populateSecretKeys(cmbSymmetricKeys);
 		
 		pwdPanel = new JPanel();
 		tabbedPane.addTab("Password", null, pwdPanel, null);
@@ -418,6 +417,14 @@ public class EncryptForm {
 		txtbPassword.setFont(new Font("Tahoma", Font.PLAIN, 16));
 		txtbPassword.setBounds(143, 11, 399, 26);
 		pwdPanel.add(txtbPassword);
+		
+		encryptionService = new EncryptionService(ctx);
+		cmbRecipientCert.setRenderer(new ComboBoxCertificateRenderer());
+		recipientsList.setCellRenderer(new ETKRecipientRenderer());
+		
+		Utils.populateSymmetricAlgorithms(this.cmbEncAlgorithm);
+		populateKnowCerts(cmbRecipientCert);
+		populateSecretKeys(cmbSymmetricKeys);
 		
 		this.chckbPemOutput.setSelected(ctx.usePEM());
 		this.cmbEncAlgorithm.setSelectedItem(ctx.getCipher());
@@ -460,7 +467,7 @@ public class EncryptForm {
 		}
 		
 		// Certificate Recipient
-		if(recipient != null && Utils.acceptX509Certificate(recipient) && (ctx.validateKeyUsages() ? Utils.validateCertFlags(recipient, KeyUsageProfile.ENCRYPTION) : true)) {
+		if(recipient != null && Utils.acceptX509Certificate(recipient) && checkMixedRecipients(recipient) && (ctx.validateKeyUsages() ? Utils.validateCertFlags(recipient, KeyUsageProfile.ENCRYPTION) : true)) {
 			recipients.add(recipient);
 			Object selectedCert = cmbRecipientCert.getSelectedItem();
 			
@@ -475,17 +482,32 @@ public class EncryptForm {
 			return;
 		}
 	}
+	
+	private boolean checkMixedRecipients(X509Certificate recipient) {
+	    boolean recipientIsPQC = PQCAlgorithms.isPQC(recipient);
 
-	/**
-	 * Populates a combo box with all available symmetric algorithms.
-	 * 
-	 * @param combo the combo box to populate with symmetric algorithm values
-	 */
-	private void populateSymmetricAlgorithms(JComboBox<SymmetricAlgorithms> combo) {
-	    combo.removeAllItems();
-	    for (SymmetricAlgorithms alg : SymmetricAlgorithms.values()) {
-	        combo.addItem(alg);
+	    for (X509Certificate cert : recipients) {
+	        if (cert.equals(recipient)) {
+	            continue;
+	        }
+
+	        if (PQCAlgorithms.isPQC(cert) != recipientIsPQC) { // Mixed recipient found, prompt the user
+	        	return DialogUtils.showConfirmBox(
+	        	        null,
+	        	        "Security Warning: Mixed Recipient Certificates",
+	        	        "The recipient list contains a mixture of Post-Quantum and classical certificates.",
+	        	        "Mixing Post-Quantum Cryptography (PQC) and classical cryptographic certificates "
+	        	        + "in the same encrypted communication may compromise the intended security guarantees.\n\n"
+	        	        + "All recipients should use certificates based on the same cryptographic security "
+	        	        + "approach to ensure consistent protection against both classical and quantum attacks.\n\n"
+	        	        + "Do you want to accept this security risk and continue?\n\n"
+	        	        + "Press OK to continue or Cancel to abort.",
+	        	        JOptionPane.WARNING_MESSAGE
+	        	);
+	        }
 	    }
+
+	    return true; // No mixed recipients
 	}
 
 	/**
@@ -507,8 +529,9 @@ public class EncryptForm {
 			    cert -> {
 			        String alg = cert.getPublicKey().getAlgorithm();
 			        boolean validCert = ctx.hideInvalidCerts() ? X509Utils.checkTimeValidity(cert) : true;
+			        boolean showNonPqc = ctx.disableNonPqcKeys() ? PQCAlgorithms.isPQC(cert) : true;
 				    boolean validKeyUsages = ctx.validateKeyUsages() ? X509KeyUsageValidator.hasKeyUsage(cert, X509KeyUsageValidator.Mode.ANY, KeyUsageProfile.ENCRYPTION) : true;
-			        return alg != null && validCert && !alg.toUpperCase().contains("DSA") && validKeyUsages;
+			        return alg != null && validCert && !alg.toUpperCase().contains("DSA") && validKeyUsages && showNonPqc;
 			    }
 			);
 	}

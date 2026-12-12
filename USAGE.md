@@ -6,20 +6,18 @@ Al primo avvio, se il **Keystore PKCS#12** dei certificati fidati non è present
 In questa finestra è possibile:
 - scegliere i percorsi in cui creare e salvare i keystore;
 - **Opzionale:** scegliere gli algoritmi di cifratura e di hashing desiderati
-- generare un certificato digitale *self-signed* con chiavi **NIST P-384**.
+- generare un certificato digitale, il certificato può essere usato solo per firma o cifratura, i due usi non sono intercambiabili, le opzioni di default sono:
+- **Certificato per cifratura:** `ML-KEM-1024`
+- **Certificato di firma digitale:** `ML-DSA-87`
 
 >[!NOTE]
-> **Scelta degli algoritmi:** per default il software sceglie `AES-256-CBC` e `SHA-256` tuttavia sono possibili configurazioni alternative:
+> **Scelta degli algoritmi:** per default il software sceglie `AES-256-GCM` e `SHA-384` tuttavia sono possibili configurazioni alternative:
 > 
-> **Massima sicurezza**
+> **Sicurezza elevata**
 > - **Cifratura:** `AES-256-GCM` o `ChaCha20-Poly1305`
 > - **Hash:** `SHA-384` o `SHA-512`
-> - **Chiavi asimmetriche:** `NIST P-384`, `NIST P-521` o algoritmi PQC
+> - **Chiavi asimmetriche:** Cifratura: `ML-KEM-1024`, Firma: `ML-DSA-87` o `SLH-DSA-SHAKE-256s`
 >
-> **Maggiore compatibilità**
-> - **Cifratura:** `AES-128-CBC` o `AES-256-CBC`
-> - **Hash:** `SHA-256`
-> - **Chiavi asimmetriche:** `RSA-3072` o `RSA-8192`
 
 ---
 
@@ -73,6 +71,25 @@ In questa finestra è possibile:
    * In caso di file `.p7s` (firma *Detached*), verrà mostrato un secondo dialogo per selezionare il contenuto da verificare.
 2. Attendi il completamento della verifica e consulta l'esito fornito dal software.
    Per esportare il contenuto (solo per firme *Enveloping*), premi **Export Content**.
+
+
+## Algoritmi crittografici legacy
+Alla luce dei recenti sviluppi e delle raccomandazioni relative alla transizione verso la **crittografia post-quantistica (Post-Quantum Cryptography, PQC)**, gli algoritmi crittografici tradizionali basati su curve ellittiche vengono considerati **legacy** all'interno di questo progetto.
+
+Questa decisione riflette l'evoluzione del panorama crittografico e la necessità di adottare progressivamente soluzioni resistenti agli attacchi condotti mediante computer quantistici.
+
+Il supporto agli algoritmi esistenti viene comunque mantenuto per ragioni di compatibilità. Il software continua a supportare la generazione di chiavi utilizzando le seguenti curve ellittiche:
+
+- `secp384r1`
+- `secp521r1`
+- `brainpoolP384r1`
+- `brainpoolP512r1`
+
+Questi algoritmi non sono da considerarsi la scelta preferenziale per nuove implementazioni. La loro disponibilità viene mantenuta principalmente per garantire interoperabilità e compatibilità con sistemi preesistenti.
+
+**Riferimenti:**
+- [NSA – Advises Immediate Transition to Post-Quantum Cryptography](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
+- [Google – Supporting the U.S. government's guidance on post-quantum cryptography](https://blog.google/innovation-and-ai/technology/safety-security/post-quantum-cryptography-statement/)
 
 ## 🧱 PKCS#11
 

@@ -53,12 +53,14 @@ import it.hackerinside.etk.GUI.FileDialogUtils;
 import it.hackerinside.etk.GUI.Utils;
 import it.hackerinside.etk.GUI.DTOs.CertificateWrapper;
 import it.hackerinside.etk.GUI.DTOs.SecretKeyWrapper;
+import it.hackerinside.etk.GUI.Renderer.ComboBoxCertificateRenderer;
 import it.hackerinside.etk.Utils.X509CertificateLoader;
 import it.hackerinside.etk.Utils.X509KeyUsageValidator;
 import it.hackerinside.etk.Utils.X509Utils;
 import it.hackerinside.etk.core.Models.DefaultExtensions;
 import it.hackerinside.etk.core.Models.EncodingOption;
 import it.hackerinside.etk.core.Models.KeyUsageProfile;
+import it.hackerinside.etk.core.Models.PQCAlgorithms;
 import it.hackerinside.etk.core.Models.SymmetricAlgorithms;
 import it.hackerinside.etk.core.Services.DecryptionService;
 import it.hackerinside.etk.core.Services.EncryptionService;
@@ -196,7 +198,7 @@ public class TextPadForm {
 		tabbedPane = new JTabbedPane(JTabbedPane.TOP);
 		tabbedPane.setFont(new Font("Tahoma", Font.PLAIN, 16));
 		
-		cmbEncAlgorithm = new JComboBox();
+		cmbEncAlgorithm = new JComboBox<SymmetricAlgorithms>();
 		cmbEncAlgorithm.setFont(new Font("Tahoma", Font.PLAIN, 16));
 		
 		JLabel lblEncryptionAlgorithm = new JLabel("Encryption Algorithm:");
@@ -358,6 +360,8 @@ public class TextPadForm {
 			}
 		});
 		
+		
+		
 		cmbSymmetricKeys.addActionListener(e -> {
 			SecretKeyWrapper selected = (SecretKeyWrapper) cmbSymmetricKeys.getSelectedItem();
 			if (selected != null) this.symmetricRecipient = selected.getAlias();
@@ -406,10 +410,12 @@ public class TextPadForm {
 	}
 	
 	private void start() {
-		loadAlgorithms();
+		Utils.populateSymmetricAlgorithms(this.cmbEncAlgorithm);
 		this.cmbEncAlgorithm.setSelectedItem(ctx.getCipher());
 		this.chckbUseSKI.setSelected(ctx.useSKI());
 		this.ec = new EncryptionService(ctx);
+		
+		cmbRecipientCert.setRenderer(new ComboBoxCertificateRenderer());
 		
 		populateKnowCerts(cmbRecipientCert);
 		populateSecretKeys(cmbSymmetricKeys);
@@ -435,17 +441,6 @@ public class TextPadForm {
 	}
 	
 	/**
-	 * Populates a combo box with all available symmetric algorithms.
-	 * 
-	 */
-	private void loadAlgorithms() {
-	    cmbEncAlgorithm.removeAllItems();
-	    for (SymmetricAlgorithms alg : SymmetricAlgorithms.values()) {
-	    	cmbEncAlgorithm.addItem(alg);
-	    }
-	}
-	
-	/**
 	 * Populates a combo box with certificates from both the personal keystore and known certificates store.
 	 * Includes a null option for empty selection.
 	 * 
@@ -466,10 +461,11 @@ public class TextPadForm {
 			    cert -> {
 			        String alg = cert.getPublicKey().getAlgorithm();
 			        boolean validCert = ctx.hideInvalidCerts() ? X509Utils.checkTimeValidity(cert) : true;
+			        boolean showNonPqc = ctx.disableNonPqcKeys() ? PQCAlgorithms.isPQC(cert) : true;
 				    boolean hideECC = ctx.usePKCS11() && !ctx.isPkcs11SignOnly()
 				    		&& alg != null && alg.toUpperCase().contains("EC");
 				    boolean validKeyUsages = ctx.validateKeyUsages() ? X509KeyUsageValidator.hasKeyUsage(cert, X509KeyUsageValidator.Mode.ANY, KeyUsageProfile.ENCRYPTION) : true;
-			        return alg != null && validCert && !alg.toUpperCase().contains("DSA") && !hideECC && validKeyUsages;
+			        return alg != null && validCert && !alg.toUpperCase().contains("DSA") && !hideECC && validKeyUsages && showNonPqc;
 			    }
 			);
 	}

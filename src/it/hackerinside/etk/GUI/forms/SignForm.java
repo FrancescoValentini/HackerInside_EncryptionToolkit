@@ -28,12 +28,14 @@ import it.hackerinside.etk.GUI.FileDialogUtils;
 import it.hackerinside.etk.GUI.TimeUtils;
 import it.hackerinside.etk.GUI.Utils;
 import it.hackerinside.etk.GUI.DTOs.CertificateWrapper;
+import it.hackerinside.etk.GUI.Renderer.ComboBoxCertificateRenderer;
 import it.hackerinside.etk.Utils.X509KeyUsageValidator;
 import it.hackerinside.etk.Utils.X509Utils;
 import it.hackerinside.etk.core.Models.DefaultExtensions;
 import it.hackerinside.etk.core.Models.EncodingOption;
 import it.hackerinside.etk.core.Models.HashAlgorithm;
 import it.hackerinside.etk.core.Models.KeyUsageProfile;
+import it.hackerinside.etk.core.Models.PQCAlgorithms;
 import it.hackerinside.etk.core.Services.SignService;
 
 import javax.swing.JCheckBox;
@@ -124,8 +126,10 @@ public class SignForm {
 		JPanel panel = new JPanel();
 		frmSign.getContentPane().add(panel, BorderLayout.CENTER);
 		
-		cmbSignerCert = new JComboBox();
+		cmbSignerCert = new JComboBox<CertificateWrapper>();
 		cmbSignerCert.setFont(new Font("Tahoma", Font.PLAIN, 16));
+		cmbSignerCert.setRenderer(new ComboBoxCertificateRenderer());
+
 		
 		JLabel lblNewLabel = new JLabel("Signer Certificate");
 		lblNewLabel.setFont(new Font("Tahoma", Font.PLAIN, 16));
@@ -313,8 +317,9 @@ public class SignForm {
 			    cert -> {
 			        String alg = cert.getPublicKey().getAlgorithm();
 			        boolean validCert = ctx.hideInvalidCerts() ? X509Utils.checkTimeValidity(cert) : true;
+			        boolean showNonPqc = ctx.disableNonPqcKeys() ? PQCAlgorithms.isPQC(cert) : true;
 				    boolean validKeyUsages = ctx.validateKeyUsages() ? X509KeyUsageValidator.hasKeyUsage(cert, X509KeyUsageValidator.Mode.ANY, KeyUsageProfile.DIGITAL_SIGNATURE) : true;
-			        return alg != null && validCert && !alg.contains("ML-KEM") && validKeyUsages;
+			        return alg != null && validCert && !alg.contains("ML-KEM") && validKeyUsages && showNonPqc;
 			    }
 			);
 	}

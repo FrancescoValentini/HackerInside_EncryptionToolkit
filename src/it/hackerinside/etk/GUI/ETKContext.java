@@ -37,7 +37,7 @@ import it.hackerinside.etk.core.keystore.RemotePKCS12Keystore;
  */
 public class ETKContext {
 	
-	public static final String ETK_VERSION = "1.0.18";
+	public static final String ETK_VERSION = "1.0.19";
 	
     /**
      * Singleton instance of ETKContext.
@@ -733,6 +733,29 @@ public class ETKContext {
             ApplicationPreferences.VALIDATE_KEY_USAGES.getValue()
         );
         return Boolean.parseBoolean(vValKeyUsage);
+    }
+    
+    /**
+     * Sets whether non-PQC keys should be disabled for signing and encryption.
+     * @param vDisableNonPqcKeys
+     */
+    public void setDisableNonPqcKeys(boolean vDisableNonPqcKeys) {
+        preferences.put(
+            ApplicationPreferences.DISABLE_NON_PQC_KEYS.getKey(),
+            Boolean.toString(vDisableNonPqcKeys)
+        );
+    }
+
+    /**
+     * Returns whether non-PQC keys should be disabled for signing and encryption.
+     * @return
+     */
+    public boolean disableNonPqcKeys() {
+        String vDisableNonPqcKeys = preferences.get(
+            ApplicationPreferences.DISABLE_NON_PQC_KEYS.getKey(),
+            ApplicationPreferences.DISABLE_NON_PQC_KEYS.getValue()
+        );
+        return Boolean.parseBoolean(vDisableNonPqcKeys);
     }
     
     public String getVisibleColumns() {

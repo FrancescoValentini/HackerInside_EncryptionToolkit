@@ -7,7 +7,6 @@ import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.security.InvalidAlgorithmParameterException;
-import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.MessageDigest;
@@ -19,9 +18,7 @@ import java.security.cert.CertificateEncodingException;
 import java.security.cert.X509Certificate;
 import java.security.interfaces.ECPublicKey;
 import java.security.spec.ECGenParameterSpec;
-import java.security.spec.InvalidKeySpecException;
 import java.security.spec.MGF1ParameterSpec;
-import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -361,19 +358,11 @@ public class CMSEncryptor implements Encryptor {
      * @param recipientCert the recipient's X.509 certificate
      * @return a RecipientInfoGenerator configured for the recipient's public key 
      */    
-    private RecipientInfoGenerator buildPQCRecipientInfo(X509Certificate recipientCert) throws InvalidAlgorithmParameterException, NoSuchAlgorithmException, CertificateEncodingException, NoSuchProviderException, InvalidKeySpecException {
-    	ASN1ObjectIdentifier keyWrapAlg = encryptionAlgorithm.suggestedKeyWrap(); 
-    	byte[] encoded = recipientCert.getPublicKey().getEncoded();
-
-    	// Force loading as ML-KEM instead of Kyber
-    	KeyFactory kf = KeyFactory.getInstance("ML-KEM", "BC");
-    	PublicKey mlkemPub = kf.generatePublic(new X509EncodedKeySpec(encoded));
-
-    	return new JceKEMRecipientInfoGenerator(
-    			getSKI(recipientCert),
-    			mlkemPub,
-    	        keyWrapAlg
-    	).setProvider("BC");
+    private RecipientInfoGenerator buildPQCRecipientInfo(X509Certificate recipientCert) throws Exception {
+        ASN1ObjectIdentifier keyWrapAlg = encryptionAlgorithm.suggestedKeyWrap();
+        PublicKey pub = recipientCert.getPublicKey();
+        return new JceKEMRecipientInfoGenerator(getSKI(recipientCert), pub, keyWrapAlg)
+                .setProvider("BC");
     }
     
     /**

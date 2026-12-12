@@ -19,6 +19,7 @@ import it.hackerinside.etk.GUI.DTOs.CertificateWrapper;
 import it.hackerinside.etk.GUI.DTOs.SecretKeyWrapper;
 import it.hackerinside.etk.Utils.X509KeyUsageValidator;
 import it.hackerinside.etk.core.Models.KeyUsageProfile;
+import it.hackerinside.etk.core.Models.SymmetricAlgorithms;
 import it.hackerinside.etk.core.keystore.AbstractKeystore;
 
 public class Utils {
@@ -238,6 +239,18 @@ public class Utils {
 	        } catch (KeyStoreException e) {
 	            e.printStackTrace();
 	        }
+	    }
+	}
+	
+	/**
+	 * Populates the combo box with all available symmetric algorithms.
+	 *
+	 * @param cmbEncAlgorithm the combo box to populate
+	 */
+	public static void populateSymmetricAlgorithms(JComboBox<SymmetricAlgorithms> cmbEncAlgorithm) {
+	    cmbEncAlgorithm.removeAllItems();
+	    for (SymmetricAlgorithms alg : SymmetricAlgorithms.values()) {
+	    	cmbEncAlgorithm.addItem(alg);
 	    }
 	}
 

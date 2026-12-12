@@ -4,7 +4,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>HackerInside_EncryptionToolkit</groupId>
 	<artifactId>HackerInside_EncryptionToolkit</artifactId>
-	<version>1.0.18</version>
+	<version>1.0.19</version>
 	<name>HackerInside EncryptionToolkit</name>
 	<properties>
     	<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -28,7 +28,7 @@
 				<plugin>
 				    <groupId>org.springframework.boot</groupId>
 				    <artifactId>spring-boot-maven-plugin</artifactId>
-				    <version>4.1.0</version>
+				    <version>4.1.3</version>
 				    <executions>
 				        <execution>
 				            <goals>
@@ -58,19 +58,19 @@
 		<dependency>
 			<groupId>org.bouncycastle</groupId>
 			<artifactId>bcprov-jdk18on</artifactId>
-			<version>1.85</version>
+			<version>1.87</version>
 		</dependency>
 		<!-- https://mvnrepository.com/artifact/org.bouncycastle/bcpkix-jdk18on -->
 		<dependency>
 			<groupId>org.bouncycastle</groupId>
 			<artifactId>bcpkix-jdk18on</artifactId>
-			<version>1.85</version>
+			<version>1.87</version>
 		</dependency>
 		<!-- https://mvnrepository.com/artifact/com.formdev/flatlaf -->
 		<dependency>
 			<groupId>com.formdev</groupId>
 			<artifactId>flatlaf</artifactId>
-			<version>3.7.2</version>
+			<version>3.8</version>
 		</dependency>
 	</dependencies>
 </project>

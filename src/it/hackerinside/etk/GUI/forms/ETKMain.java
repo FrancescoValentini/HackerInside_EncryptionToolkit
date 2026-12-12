@@ -26,6 +26,7 @@ import javax.swing.SwingConstants;
 
 import org.bouncycastle.util.Arrays;
 
+import it.hackerinside.etk.GUI.CertificateImportDialog;
 import it.hackerinside.etk.GUI.ColumnVisibilityManager;
 import it.hackerinside.etk.GUI.DialogUtils;
 import it.hackerinside.etk.GUI.ETKContext;
@@ -39,6 +40,7 @@ import it.hackerinside.etk.Utils.X509CertificateExporter;
 import it.hackerinside.etk.Utils.X509CertificateLoader;
 import it.hackerinside.etk.Utils.X509Utils;
 import it.hackerinside.etk.core.Models.DefaultExtensions;
+import it.hackerinside.etk.core.Models.PQCAlgorithms;
 import it.hackerinside.etk.core.Services.KeysManagementService;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
@@ -664,6 +666,12 @@ public class ETKMain {
 	                .collect(Collectors.toList());
 	    }
 	    
+	    if(ctx.disableNonPqcKeys()) {
+	    	rows = rows.stream()
+	    	        .filter(row -> PQCAlgorithms.isPQC(row.original()))
+	    	        .collect(Collectors.toList());
+	    }
+	    
 	    tableModel.setRows(rows);
 	}
 
@@ -836,15 +844,7 @@ public class ETKMain {
      * @return true if the user confirms the import, false otherwise
      */
 	private boolean certImportWarning(X509Certificate crt) {
-	    return DialogUtils.showConfirmBox(
-	        null,
-	        "Import Certificate",
-	        "You are about to import a new certificate that will be marked as trusted.",
-	        "It is crucial to verify that the certificate's fingerprint matches the expected value.\n\n" +
-	        "SHA-256 Fingerprint:\n" + X509Utils.formatFingerprint(X509Utils.getCertificateFingerprint(crt)) + "\n\n" +
-	        "If the fingerprint does not match, cancel the import to avoid potential security risks.",
-	        JOptionPane.WARNING_MESSAGE
-	    );
+		return CertificateImportDialog.show(null, crt);
 	}
 	
 	/**
