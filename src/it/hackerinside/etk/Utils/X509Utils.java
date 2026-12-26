@@ -12,9 +12,11 @@ import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.x500.RDN;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x500.style.BCStyle;
+import org.bouncycastle.asn1.x509.SubjectKeyIdentifier;
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
 import org.bouncycastle.asn1.x9.ECNamedCurveTable;
 import org.bouncycastle.asn1.x9.X962Parameters;
+import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
 
 public class X509Utils {
 	/**
@@ -138,6 +140,35 @@ public class X509Utils {
             return key.getAlgorithm();
         }
     }
+	
+	/**
+	 * RFC 3280 type 1 key identifier.
+	 * @param cert
+	 * @return RFC 3280 type 1 key identifier
+	 */
+	public static byte[] calculateSubjectKeyIdentifier(X509Certificate cert) {
+		try {
+			return new JcaX509ExtensionUtils()
+					.createSubjectKeyIdentifier(cert.getPublicKey())
+					.getKeyIdentifier();
+		} catch (Exception e) {
+			return null;
+		}
+	}
+	
+	/**
+	 * RFC 3280 type 1 key identifier.
+	 * @param public key
+	 * @return RFC 3280 type 1 key identifier
+	 */
+	public static SubjectKeyIdentifier calculateSubjectKeyIdentifier(PublicKey pubk) {
+		try {
+			return new JcaX509ExtensionUtils()
+					.createSubjectKeyIdentifier(pubk);
+		} catch (Exception e) {
+			return null;
+		}
+	}
 
 	/**
 	 * Returns the RSA key description.

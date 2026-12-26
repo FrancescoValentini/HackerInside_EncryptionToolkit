@@ -125,7 +125,11 @@ public class X509Builder {
         );
         
         certBuilder.addExtension(Extension.basicConstraints, true, new BasicConstraints(false));
-
+        certBuilder.addExtension(
+                Extension.subjectKeyIdentifier,
+                false,
+                X509Utils.calculateSubjectKeyIdentifier(pubk)
+            );
 
         ContentSigner signer = new JcaContentSignerBuilder("SHA384withECDSA")
             .setProvider("BC")

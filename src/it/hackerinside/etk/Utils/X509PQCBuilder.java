@@ -12,6 +12,7 @@ import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.asn1.x509.KeyUsage;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
+import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.operator.ContentSigner;
 import it.hackerinside.etk.core.Models.PQCAlgorithms;
@@ -153,7 +154,12 @@ public class X509PQCBuilder {
 
         certBuilder.addExtension(Extension.keyUsage, true, usage);
         certBuilder.addExtension(Extension.basicConstraints, true, new BasicConstraints(false));
-
+        certBuilder.addExtension(
+            Extension.subjectKeyIdentifier,
+            false,
+            X509Utils.calculateSubjectKeyIdentifier(pubk)
+        );
+        
         return certBuilder;
     }
 

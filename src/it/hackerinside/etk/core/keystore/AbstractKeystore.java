@@ -29,8 +29,7 @@ import org.bouncycastle.asn1.ASN1Primitive;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.asn1.x509.SubjectKeyIdentifier;
-import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
-
+import it.hackerinside.etk.Utils.X509Utils;
 import it.hackerinside.etk.core.Models.RecipientIdentifier;
 import it.hackerinside.etk.core.Models.SupportedKeystores;
 
@@ -532,7 +531,7 @@ public abstract class AbstractKeystore {
 			}
 
 			// fallback: CALCULATE SKI (SHA-1 pubkey)
-			byte[] calculatedSki = calculateSubjectKeyIdentifier(cert);
+			byte[] calculatedSki = X509Utils.calculateSubjectKeyIdentifier(cert);
 			return calculatedSki != null && Arrays.equals(ridSki, calculatedSki);
 
 		} else {
@@ -543,22 +542,6 @@ public abstract class AbstractKeystore {
 					Arrays.equals(rid.getIssuerEncoded(), certIssuer);
 		}
 	}
-
-	/**
-	 * RFC 3280 type 1 key identifier.
-	 * @param cert
-	 * @return RFC 3280 type 1 key identifier
-	 */
-	private byte[] calculateSubjectKeyIdentifier(X509Certificate cert) {
-		try {
-			return new JcaX509ExtensionUtils()
-					.createSubjectKeyIdentifier(cert.getPublicKey())
-					.getKeyIdentifier();
-		} catch (Exception e) {
-			return null;
-		}
-	}
-
 
 	/**
 	 * Extracts the Subject Key Identifier extension from an X.509 certificate.
