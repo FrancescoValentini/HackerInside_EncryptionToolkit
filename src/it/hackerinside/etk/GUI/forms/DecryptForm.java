@@ -446,12 +446,8 @@ public class DecryptForm {
 			        List.of(ctx.getKeystore()),
 			        cert -> {
 			            String alg = cert.getPublicKey().getAlgorithm();
-
 			            boolean isDSA = alg != null && alg.toUpperCase().contains("DSA");
-			            boolean hideECC = ctx.usePKCS11() && !ctx.isPkcs11SignOnly()
-			                              && alg != null && alg.toUpperCase().contains("EC");
-
-			            return alg != null && !isDSA && !hideECC;
+			            return alg != null && !isDSA;
 			        }
 			    );
 		}
