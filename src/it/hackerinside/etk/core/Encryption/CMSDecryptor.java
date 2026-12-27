@@ -11,10 +11,12 @@ import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.security.PrivateKey;
 import java.security.Provider;
+import java.security.Security;
+import java.security.cert.X509Certificate;
 import java.util.Collection;
 
 import javax.crypto.SecretKey;
-
+import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.asn1.ASN1InputStream;
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.ASN1SequenceParser;
@@ -22,6 +24,8 @@ import org.bouncycastle.asn1.ASN1StreamParser;
 import org.bouncycastle.asn1.cms.CMSObjectIdentifiers;
 import org.bouncycastle.asn1.cms.ContentInfo;
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
+import org.bouncycastle.asn1.sec.SECObjectIdentifiers;
+import org.bouncycastle.asn1.x9.X9ObjectIdentifiers;
 import org.bouncycastle.cms.CMSAuthEnvelopedData;
 import org.bouncycastle.cms.CMSAuthEnvelopedDataParser;
 import org.bouncycastle.cms.CMSEnvelopedData;
@@ -45,6 +49,7 @@ import it.hackerinside.etk.core.Models.AsymmetricAlgorithm;
 import it.hackerinside.etk.core.Models.EncodingOption;
 import it.hackerinside.etk.core.Models.PQCAlgorithms;
 import it.hackerinside.etk.core.PEM.PemInputStream;
+import it.hackerinside.etk.core.PKCS11.Pkcs11KeyAgreement;
 
 /**
  * A CMS (Cryptographic Message Syntax) decryptor for decrypting data using
@@ -55,6 +60,7 @@ import it.hackerinside.etk.core.PEM.PemInputStream;
  */
 public class CMSDecryptor {
 	private PrivateKey privateKey;
+	private X509Certificate certificate;
 	private EncodingOption encoding;
 	private int bufferSize;
 	private volatile boolean aborted = false;
@@ -71,10 +77,11 @@ public class CMSDecryptor {
 	 * @param encoding the encoding option for the output (DER or PEM)
 	 * @param bufferSize the buffer size
 	 */
-	public CMSDecryptor(PrivateKey privateKey, EncodingOption encoding, int bufferSize) {
+	public CMSDecryptor(PrivateKey privateKey, X509Certificate certificate, EncodingOption encoding, int bufferSize) {
 		this.privateKey = privateKey;
 		this.encoding = encoding;
 		this.bufferSize = bufferSize;
+		this.certificate = certificate;
 	}
 	
 	/**
@@ -126,38 +133,31 @@ public class CMSDecryptor {
     }
     
     private void decryptInternal(OutputStream output, Collection<RecipientInformation> recipients, boolean forceBCUsage) throws Exception {
-    	boolean success = false;
-    	Exception lastError = null;
+        Exception failure = new Exception("Unable to decrypt CMS data with the provided private key");
+        byte[] buffer = new byte[bufferSize];
 
-    	for (RecipientInformation recipient : recipients) {
-    		try {
-    			InputStream decryptedStream = 
-    					isPKCS11Key(privateKey) ? createRecipientContentStreamPKCS11(recipient) :
-    							createRecipientContentStream(recipient, forceBCUsage);
+        for (RecipientInformation recipient : recipients) {
+            try (InputStream decryptedStream = isPKCS11Key(privateKey)
+                    ? createRecipientContentStreamPKCS11(recipient)
+                    : createRecipientContentStream(recipient, forceBCUsage)) {
 
-    			 byte[] buffer = new byte[bufferSize];
-                 int bytesRead;
+                int bytesRead;
+                while ((bytesRead = decryptedStream.read(buffer)) != -1) {
+                    if (aborted || Thread.currentThread().isInterrupted()) {
+                        throw new InterruptedIOException("Decryption aborted");
+                    }
+                    output.write(buffer, 0, bytesRead);
+                }
+                output.flush();
+                return; // success
 
-                 while ((bytesRead = decryptedStream.read(buffer)) != -1) {
-                     if (aborted || Thread.currentThread().isInterrupted()) {
-                         throw new InterruptedIOException("Decryption aborted");
-                     }
-                     output.write(buffer, 0, bytesRead);
-                 }
-                 
-                 //decryptedStream.close();
-                 output.flush();
-                 success = true;
-                 break;
-                 
-    		}catch (Exception e) {
-               lastError = e;
+            } catch (InterruptedIOException e) {
+                throw e; // an abort shouldn't try the next recipient
+            } catch (Exception e) {
+                failure.addSuppressed(e);
             }
-    	}
-    	
-        if (!success) {
-            throw new Exception("Unable to decrypt CMS data with the provided private key: " + lastError.getMessage());
         }
+        throw failure;
     }
     
     /**
@@ -414,13 +414,9 @@ public class CMSDecryptor {
                         		)
                         .getContentStream();
             case EC -> recipient
-                        .getContentStream(
-                        		new JceKeyAgreeEnvelopedRecipient(privateKey)
-                        		.setProvider(provider)
-                        		.setUnwrappingProvider(provider)
-                        		.setContentProvider("BC")
-                        		)
-                        .getContentStream();
+			            .getContentStream(
+			            		new Pkcs11KeyAgreement.Enveloped(privateKey, this.certificate, this.provider))
+			            .getContentStream();
             default -> throw new CMSException("Unsupported asymmetric algorithm: " + keyAlgo);
         };
     }
@@ -453,13 +449,9 @@ public class CMSDecryptor {
                         		)
                         .getContentStream();
             case EC -> recipient
-                        .getContentStream(
-                        		new JceKeyAgreeAuthEnvelopedRecipient(privateKey)
-                        		.setProvider(provider)
-                        		.setUnwrappingProvider(provider)
-                        		.setContentProvider("BC")
-                        		)
-                        .getContentStream();
+            .getContentStream(
+            		new Pkcs11KeyAgreement.AuthEnveloped(privateKey, this.certificate, this.provider))
+            .getContentStream();
             default -> throw new CMSException("Unsupported asymmetric algorithm: " + keyAlgo);
         };
     }

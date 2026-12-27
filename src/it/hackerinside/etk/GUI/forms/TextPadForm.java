@@ -73,7 +73,8 @@ import javax.swing.JCheckBox;
 import javax.swing.JPasswordField;
 
 public class TextPadForm {
-
+	private record DecryptionKey(Object key, String alias) {}
+	
 	private JFrame frmEncryptedNote;
 	private JTextField txtbRecipientFile;
 	private ETKContext ctx;
@@ -462,10 +463,8 @@ public class TextPadForm {
 			        String alg = cert.getPublicKey().getAlgorithm();
 			        boolean validCert = ctx.hideInvalidCerts() ? X509Utils.checkTimeValidity(cert) : true;
 			        boolean showNonPqc = ctx.disableNonPqcKeys() ? PQCAlgorithms.isPQC(cert) : true;
-				    boolean hideECC = ctx.usePKCS11() && !ctx.isPkcs11SignOnly()
-				    		&& alg != null && alg.toUpperCase().contains("EC");
 				    boolean validKeyUsages = ctx.validateKeyUsages() ? X509KeyUsageValidator.hasKeyUsage(cert, X509KeyUsageValidator.Mode.ANY, KeyUsageProfile.ENCRYPTION) : true;
-			        return alg != null && validCert && !alg.toUpperCase().contains("DSA") && !hideECC && validKeyUsages && showNonPqc;
+			        return alg != null && validCert && !alg.toUpperCase().contains("DSA") && validKeyUsages && showNonPqc;
 			    }
 			);
 	}
@@ -565,7 +564,7 @@ public class TextPadForm {
 	 *         password entry fails/cancels
 	 * @throws Exception 
 	 */
-	private Object getDecryptionKey() throws Exception {
+	private DecryptionKey getDecryptionKey() throws Exception {
 		
 		// autodetect
 	    String text = txtbData.getText();
@@ -579,18 +578,24 @@ public class TextPadForm {
 	    boolean hasPassword = dc.hasPasswordRecipient(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)), EncodingOption.ENCODING_PEM);
 	    if (!aliasOpt.isPresent()) {
 
-	        if (hasPassword) {
-	            if (txtbPassword.getPassword().length != 0) {
-	                return txtbPassword.getPassword();
-	            } else {
-	                return DialogUtils.showPasswordInputBox(
-	                        null,
-	                        "Password",
-	                        "Decryption Password",
-	                        "Password"
-	                );
-	            }
-	        }
+	    	if (hasPassword) {
+	    	    if (txtbPassword.getPassword().length != 0) {
+	    	        return new DecryptionKey(txtbPassword.getPassword(), null);
+	    	    } else {
+	    	        char[] password = DialogUtils.showPasswordInputBox(
+	    	                null,
+	    	                "Password",
+	    	                "Decryption Password",
+	    	                "Password"
+	    	        );
+
+	    	        if (password == null) {
+	    	            return null; // User cancelled
+	    	        }
+
+	    	        return new DecryptionKey(password, null);
+	    	    }
+	    	}
 
 	        DialogUtils.showMessageBox(
 	                null,
@@ -611,7 +616,7 @@ public class TextPadForm {
 		    try {
 		        if (ctx.getKeystore().isPrivateKey(aliasAuto)) {
 		            PrivateKey priv = Utils.getPrivateKeyDialog(aliasAuto);
-		            if (priv != null) return priv;
+		            if (priv != null) return new DecryptionKey(priv, aliasAuto);
 		            return null;
 		        }
 		    } catch (Exception ignored) {}
@@ -619,7 +624,7 @@ public class TextPadForm {
 		    try {
 		        if (ctx.getKeystore().isSecretKeyEntry(aliasAuto)) {
 		            SecretKey sk = Utils.getSecretKeyDialog(aliasAuto);
-		            if (sk != null) return sk;
+		            if (sk != null) return new DecryptionKey(sk, aliasAuto);
 		            return null;
 		        }
 		    } catch (Exception ignored) {}
@@ -633,7 +638,7 @@ public class TextPadForm {
 	            String alias = certWrapper.getAlias();
 	            if (ctx.getKeystore().isPrivateKey(alias)) {
 	                PrivateKey priv = Utils.getPrivateKeyDialog(alias);
-	                if (priv != null) return priv;
+	                if (priv != null) return new DecryptionKey(priv, alias);
 	            }
 	        } catch (Exception ignored) {}
 	    }
@@ -644,7 +649,7 @@ public class TextPadForm {
 	            String alias = skWrapper.getAlias();
 	            if (ctx.getKeystore().isSecretKeyEntry(alias)) {
 	                SecretKey sk = Utils.getSecretKeyDialog(alias);
-	                if (sk != null) return sk;
+	                if (sk != null) return new DecryptionKey(sk, alias);
 	            }
 	        } catch (Exception ignored) {}
 	    }
@@ -662,20 +667,23 @@ public class TextPadForm {
 	 * If decryption fails, an error dialog is displayed and the encrypted data remains unchanged.
 	 */
 	private void decrypt() {
-	    Object key = null;
+	    DecryptionKey keyElement = null;
+	    
 		try {
-			key = getDecryptionKey();
+			keyElement = getDecryptionKey();
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
-	    if (key == null) return;
-
+	    if (keyElement == null) return;
+	    Object key = keyElement.key;
+	    if(key == null) return;
 	    ByteArrayInputStream input = toInput(txtbData.getText());
 	    ByteArrayOutputStream output = new ByteArrayOutputStream();
 
 	    try {
 	        if (key instanceof PrivateKey pk) {
-	            dc.decrypt(pk, EncodingOption.ENCODING_PEM, input, output);
+	        	X509Certificate crt = ctx.getKeystore().getCertificate(keyElement.alias);
+	            dc.decrypt(pk, crt, EncodingOption.ENCODING_PEM, input, output);
 	        } else if (key instanceof SecretKey sk) {
 	            dc.decrypt(sk, EncodingOption.ENCODING_PEM, input, output);
 	        } else if (key instanceof char[] pwd) {
