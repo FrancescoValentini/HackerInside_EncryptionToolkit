@@ -143,7 +143,7 @@ public class CMSEncryptor implements Encryptor {
     	
     	if(encryptionAlgorithm.getProvider() != null) 
     		builder.setProvider(encryptionAlgorithm.getProvider());
-    		
+
         OutputEncryptor encryptor = builder.build();
 
         try (OutputStream encodedOut = wrapEncoding(output)) {
@@ -362,6 +362,7 @@ public class CMSEncryptor implements Encryptor {
         ASN1ObjectIdentifier keyWrapAlg = encryptionAlgorithm.suggestedKeyWrap();
         PublicKey pub = recipientCert.getPublicKey();
         return new JceKEMRecipientInfoGenerator(getSKI(recipientCert), pub, keyWrapAlg)
+        		.setKDF(CMSAlgorithm.SHA256_HKDF)
                 .setProvider("BC");
     }
     
