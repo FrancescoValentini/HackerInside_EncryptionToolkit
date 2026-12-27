@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.security.PrivateKey;
+import java.security.cert.X509Certificate;
 import java.util.Collection;
 import java.util.Optional;
 
@@ -119,12 +120,12 @@ public class DecryptionService {
      * @throws IllegalStateException if the provided private key is null
      * @throws Exception if an error occurs during encoding detection or decryption
      */
-    public void decrypt(PrivateKey privateKey, File input, File output) throws Exception {
+    public void decrypt(PrivateKey privateKey, X509Certificate certificate, File input, File output) throws Exception {
         if (privateKey == null) throw new IllegalStateException("Private key not provided");
 
         EncodingOption encoding = PEMUtils.findFileEncoding(input);
 
-        decryptor = new CMSDecryptor(privateKey, encoding, ctx.getBufferSize());
+        decryptor = new CMSDecryptor(privateKey, certificate, encoding, ctx.getBufferSize());
 
         if (ctx.usePKCS11()) decryptor.setProvider(ctx.getKeystore().getProvider());
 
@@ -181,10 +182,10 @@ public class DecryptionService {
      * @throws IllegalStateException if the provided private key is {@code null}
      * @throws Exception if an error occurs during decryption
      */
-    public void decrypt(PrivateKey privateKey, EncodingOption encoding, InputStream input, OutputStream output) throws Exception {
+    public void decrypt(PrivateKey privateKey, X509Certificate certificate, EncodingOption encoding, InputStream input, OutputStream output) throws Exception {
         if (privateKey == null) throw new IllegalStateException("Private key not provided");
 
-        decryptor = new CMSDecryptor(privateKey, encoding, ctx.getBufferSize());
+        decryptor = new CMSDecryptor(privateKey, certificate, encoding, ctx.getBufferSize());
 
         if (ctx.usePKCS11()) decryptor.setProvider(ctx.getKeystore().getProvider());
 
