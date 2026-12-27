@@ -511,6 +511,9 @@ public class DecryptForm {
 	    File output = new File(txtbOutputFile.getText());
 	    if (!FileDialogUtils.overwriteIfExists(output)) return;
 	    Key key = getDecryptionKey();
+	    String alias = getSelectedAlias();
+
+	    
 	    if(key == null && !hasPassword) return;
 	    
 	    startDecryptionUI();
@@ -522,8 +525,15 @@ public class DecryptForm {
 			protected Void doInBackground() throws Exception {
 		        startTime = System.currentTimeMillis();
 		        if (key instanceof PrivateKey pk) {
+		    	    X509Certificate cert = null;
+		    	    try {
+		    	    	cert = ctx.getKeystore().getCertificate(alias);
+		    		} catch (KeyStoreException e) {
+		    			e.printStackTrace();
+		    		}
 			        decryptionService.decrypt(
 			        		pk,
+			        		cert,
 			                fileToDecrypt,
 			                output
 			            );
