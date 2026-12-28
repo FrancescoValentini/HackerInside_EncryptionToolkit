@@ -419,7 +419,6 @@ public class ETKMain {
 	 * @param row the certificate table row containing the certificate to delete
 	 */
 	private void deleteCertificate(CertificateTableRow row) {
-		if(checkPkcs11Operation()) return;
         try {
         	kms.setConfirmationProvider(() ->DialogUtils.showConfirmBox(
 		            null, 
@@ -1149,7 +1148,6 @@ public class ETKMain {
 	 * Opens the key pair generation form
 	 */
 	private void newKeyPair() {
-		if(checkPkcs11Operation()) return;
 		if(!loggedIn) {
 			notLoggedInError();
 			return;
