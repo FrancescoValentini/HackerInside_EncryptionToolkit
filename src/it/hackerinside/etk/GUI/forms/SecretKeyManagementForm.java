@@ -14,6 +14,7 @@ import it.hackerinside.etk.core.Services.KeysManagementService;
 import javax.crypto.BadPaddingException;
 import javax.crypto.IllegalBlockSizeException;
 import javax.crypto.NoSuchPaddingException;
+import javax.crypto.SecretKey;
 import javax.swing.*;
 import javax.swing.text.AbstractDocument;
 
@@ -118,17 +119,31 @@ public class SecretKeyManagementForm {
         JButton deleteBtn = new JButton("DELETE");
         JButton renameBtn = new JButton("RENAME");
 
-        for (JButton btn : new JButton[]{generateBtn, importBtn, exportBtn, deleteBtn, renameBtn}) {
-            btn.setFont(btnFont);
-            buttonPanel.add(btn);
+        // ===== ACTIONS =====
+        if(ctx.usePKCS11()) {
+            for (JButton btn : new JButton[]{generateBtn, exportBtn, deleteBtn}) {
+                btn.setFont(btnFont);
+                buttonPanel.add(btn);
+            }
+            
+        	generateBtn.addActionListener(this::generateKeyPKCS11);
+        	generateBtn.setText("NEW");
+        	deleteBtn.addActionListener(this::deleteKey);
+        	exportBtn.addActionListener(this::calcKCVPKCS11);
+        	exportBtn.setText("KCV");
+        	keyTextArea.setEditable(false);
+        }else {
+            for (JButton btn : new JButton[]{generateBtn, importBtn, exportBtn, deleteBtn, renameBtn}) {
+                btn.setFont(btnFont);
+                buttonPanel.add(btn);
+            }
+            generateBtn.addActionListener(this::generateKey);
+            importBtn.addActionListener(this::importKey);
+            exportBtn.addActionListener(this::exportKey);
+            deleteBtn.addActionListener(this::deleteKey);
+            renameBtn.addActionListener(this::renameAlias);
         }
 
-        // ===== ACTIONS =====
-        generateBtn.addActionListener(this::generateKey);
-        importBtn.addActionListener(this::importKey);
-        exportBtn.addActionListener(this::exportKey);
-        deleteBtn.addActionListener(this::deleteKey);
-        renameBtn.addActionListener(this::renameAlias);
 
         keyTextArea.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
             @Override
@@ -222,6 +237,46 @@ public class SecretKeyManagementForm {
 	        );
 		}
     }
+    
+    private void generateKeyPKCS11(ActionEvent e) {
+		kms.setAliasProvider(() -> DialogUtils.showInputBox(null, "Secret Key Alias", "Secret Key Alias", ""));
+        kms.setPwdProvider((x) -> askUnlockSecretKey(x));
+
+        try {
+        	if(ctx.usePKCS11()) {
+        		SecretKey k = kms.generateAndStoreSecretKey();
+        		if(k == null) return;
+    			String kcvValue = HexFormat.of().formatHex(SymmetricKeyUtils.kcv(k)).toUpperCase().substring(0, 6);
+        		kcvField.setText(kcvValue);
+    	        DialogUtils.showMessageBox(
+    		            null,
+    		            "Key successfully generated!",
+    		            "Key successfully generated, KCV: " + kcvValue,
+    		            "",
+    		            JOptionPane.INFORMATION_MESSAGE
+    		        );
+    	        
+    	        loadKeysAliases();
+        	}
+    	}catch (UnsupportedOperationException e1) {
+	        DialogUtils.showMessageBox(
+		            null,
+		            "Operation not supported!",
+		            e1.getMessage(),
+		            "",
+		            JOptionPane.WARNING_MESSAGE
+		        );
+		} catch (Exception e1) {
+			e1.printStackTrace();
+            DialogUtils.showMessageBox(
+            		null, 
+            		"Key generation error!", 
+            		"Key generation error!", 
+	                e1.getMessage(), 
+	                JOptionPane.ERROR_MESSAGE
+	        );
+		}
+    }
 
     private void importKey(ActionEvent e) {
         String key = keyTextArea.getText();
@@ -230,22 +285,27 @@ public class SecretKeyManagementForm {
         kms.setPwdProvider((x) -> askUnlockSecretKey(x));
 
         try {
-        	validateHexKey(key);
-    		boolean res = kms.importSecretKey(hexStringToByteArray(key));
-    		if(res) {
-    			String kcvValue = HexFormat.of().formatHex(kcv(hexStringToByteArray(key))).toUpperCase().substring(0, 6);
-    			kcvField.setText(kcvValue);
-    	        DialogUtils.showMessageBox(
-    		            null,
-    		            "Key successfully imported",
-    		            "Key successfully imported, KCV: " + kcvValue,
-    		            "",
-    		            JOptionPane.INFORMATION_MESSAGE
-    		        );
-    	        
-    	        loadKeysAliases();
-    		}
-	    	
+        	if(ctx.usePKCS11()) {
+        		SecretKey k = kms.generateAndStoreSecretKey();
+    			String kcvValue = HexFormat.of().formatHex(SymmetricKeyUtils.kcv(k)).toUpperCase().substring(0, 6);
+        		kcvField.setText(kcvValue);
+        	}else {
+            	validateHexKey(key);
+        		boolean res = kms.importSecretKey(hexStringToByteArray(key));
+        		if(res) {
+        			String kcvValue = HexFormat.of().formatHex(kcv(hexStringToByteArray(key))).toUpperCase().substring(0, 6);
+        			kcvField.setText(kcvValue);
+        	        DialogUtils.showMessageBox(
+        		            null,
+        		            "Key successfully imported",
+        		            "Key successfully imported, KCV: " + kcvValue,
+        		            "",
+        		            JOptionPane.INFORMATION_MESSAGE
+        		        );
+        	        
+        	        loadKeysAliases();
+        		}
+        	}
     	}catch (UnsupportedOperationException e1) {
 	        DialogUtils.showMessageBox(
 		            null,
@@ -260,6 +320,37 @@ public class SecretKeyManagementForm {
             		null, 
             		"Error importing Keys!", 
             		"Error importing Keys!", 
+	                e1.getMessage(), 
+	                JOptionPane.ERROR_MESSAGE
+	        );
+		}
+    }
+    
+    private void calcKCVPKCS11(ActionEvent e) {
+        String selected = aliasList.getSelectedValue();
+        if(selected == null || selected.isEmpty()) return;
+        kms.setPwdProvider((alias) -> askUnlockSecretKey(selected));
+        
+        try {
+    	    SecretKey k = kms.getSecretKey(selected);
+    	    if(k == null) return;
+			String kcvValue = HexFormat.of().formatHex(SymmetricKeyUtils.kcv(k)).toUpperCase().substring(0, 6);
+    		kcvField.setText(kcvValue);
+    	    
+        }catch (UnsupportedOperationException e1) {
+	        DialogUtils.showMessageBox(
+		            null,
+		            "Operation not supported!",
+		            e1.getMessage(),
+		            "",
+		            JOptionPane.WARNING_MESSAGE
+		        );
+		} catch (Exception e1) {
+			e1.printStackTrace();
+            DialogUtils.showMessageBox(
+            		null, 
+            		"KCV generation error!", 
+            		"KCV generation error!", 
 	                e1.getMessage(), 
 	                JOptionPane.ERROR_MESSAGE
 	        );

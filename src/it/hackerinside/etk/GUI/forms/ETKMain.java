@@ -1168,7 +1168,6 @@ public class ETKMain {
 	}
 
 	private void manageSymmetricKeys() {
-		if(checkPkcs11Operation()) return;
 		if(!loggedIn) {
 			notLoggedInError();
 			return;
