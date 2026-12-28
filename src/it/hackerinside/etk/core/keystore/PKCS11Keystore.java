@@ -71,15 +71,14 @@ public class PKCS11Keystore extends AbstractKeystore {
     }
 
     /**
-     * Save operation is not supported for PKCS11 keystores.
-     * PKCS11 represents hardware security modules where keys are stored persistently
-     * on the hardware device and cannot be saved through this interface.
-     *
-     * @throws UnsupportedOperationException always, as save is not supported for PKCS11 keystores
+     * Save operation is not required for PKCS11 keystores.
+     * PKCS11 stores keys persistently on the hardware security module,
+     * so no explicit save operation is necessary.
      */
     @Override
     public void save() throws Exception {
-        throw new UnsupportedOperationException("Save not supported for PKCS11");
+        // No operation required for PKCS11 keystores.
+    	return;
     }
     
     public void setPassword(char[] password) {

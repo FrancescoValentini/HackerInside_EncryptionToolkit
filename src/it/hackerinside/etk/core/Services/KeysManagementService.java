@@ -205,7 +205,7 @@ public class KeysManagementService {
 	 */
 	public boolean deleteAlias(CertificateTableRow row) throws Exception {
 	    KeysLocations location = row.location();
-	    if(location == KeysLocations.PKCS12) {
+	    if(location == KeysLocations.PKCS12 || location == KeysLocations.PKCS11) {
 	    	boolean ok = invokeConfirmationProvider();
 	    	if(ok) {
 	            ctx.getKeystore().deleteKeyOrCertificate(row.keystoreAlias());
@@ -215,9 +215,7 @@ public class KeysManagementService {
 	    } else if(location == KeysLocations.KNOWN_CERTIFICATES) {
             ctx.getKnownCerts().deleteKeyOrCertificate(row.keystoreAlias());
             ctx.getKnownCerts().save();
-	    } else if(location == KeysLocations.PKCS11) {
-	        throw new UnsupportedOperationException("Deleting certificates from PKCS11 devices is not supported!");
-	    }
+	    } 
 	    return false;
 	}
 	
@@ -486,7 +484,7 @@ public class KeysManagementService {
 	 * @throws Exception
 	 */
 	public boolean saveToKeystore(PrivateKey priv, X509Certificate crt) throws Exception {
-		if(ctx.usePKCS11()) throw new UnsupportedOperationException("Operation not supported for PKCS11");
+		//if(ctx.usePKCS11()) throw new UnsupportedOperationException("Operation not supported for PKCS11");
 
 		String alias = invokeAliasProvider();
 		if(alias == null || alias.isEmpty() || alias.isBlank()) return false;
