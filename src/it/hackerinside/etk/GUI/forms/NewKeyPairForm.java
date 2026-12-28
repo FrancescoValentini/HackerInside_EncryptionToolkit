@@ -340,10 +340,18 @@ public class NewKeyPairForm {
         
         // INITIAL STATE: PQC + Signature
         
-        loadKeyUsages();
-        loadPqcAlgorithms();
-        updateLayout();
-
+        if(ctx.usePKCS11()) { // SunPKCS11 does not support PQC
+        	chckbECC.setSelected(true);
+        	chckbAdvanced.setSelected(true);
+        	loadKeyUsages();
+        	lblAlgorithm.setText("Curve:");
+        	loadECCurves();
+        	updateLayout();
+        }else {
+            loadKeyUsages();
+            loadPqcAlgorithms();
+            updateLayout();
+        }
         kms = new KeysManagementService(ctx);
     }
 
@@ -469,7 +477,12 @@ public class NewKeyPairForm {
             }
 
             if (!isPqc()) { // LEGACY ECC
-                kp = X509Builder.generateECKeyPair(alg);
+            	if(ctx.usePKCS11()) {
+            		kp = X509Builder.generateECKeyPair(alg, ctx.getKeystore().getProvider());
+            	}else {
+            		kp = X509Builder.generateECKeyPair(alg);
+            	}
+                
             } else { // PQC
                 PQCAlgorithms pqcAlgo = PQCAlgorithms.fromString(alg);
                 kp = X509PQCBuilder.generatePQCKeyPair(pqcAlgo);
@@ -541,7 +554,11 @@ public class NewKeyPairForm {
 
         if (!isPqc()) { // LEGACY ECC
             KeyUsage ku = getSelectedKeyUsage();
-            return X509Builder.buildCertificate(name, exp, ku, kp.getPublic(), kp.getPrivate());
+        	if(ctx.usePKCS11()) {
+        		return X509Builder.buildCertificate(name, exp, ku, kp.getPublic(), kp.getPrivate(), ctx.getKeystore().getProvider());
+        	}else {        		
+        		return X509Builder.buildCertificate(name, exp, ku, kp.getPublic(), kp.getPrivate());
+        	}
         } else { // PQC
             PQCAlgorithms pqcAlgo = PQCAlgorithms.fromString((String) cmbAlgorithm.getSelectedItem());
             return X509PQCBuilder.buildPQCCertificate(
@@ -573,7 +590,11 @@ public class NewKeyPairForm {
 
         if (!isPqc()) { // LEGACY ECC
             KeyUsage ku = getSelectedKeyUsage();
-            return X509Builder.buildCertificate(commonName, country, state, exp, ku, kp.getPublic(), kp.getPrivate());
+            if(ctx.usePKCS11()) {
+            	return X509Builder.buildCertificate(commonName, country, state, exp, ku, kp.getPublic(), kp.getPrivate(),ctx.getKeystore().getProvider());
+        	}else {        		
+        		return X509Builder.buildCertificate(commonName, country, state, exp, ku, kp.getPublic(), kp.getPrivate());
+        	}
         } else { // PQC
             PQCAlgorithms pqcAlgo = PQCAlgorithms.fromString((String) cmbAlgorithm.getSelectedItem());
             return X509PQCBuilder.buildPQCCertificate(

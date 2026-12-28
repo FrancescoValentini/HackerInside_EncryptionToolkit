@@ -205,7 +205,7 @@ public class KeysManagementService {
 	 */
 	public boolean deleteAlias(CertificateTableRow row) throws Exception {
 	    KeysLocations location = row.location();
-	    if(location == KeysLocations.PKCS12) {
+	    if(location == KeysLocations.PKCS12 || location == KeysLocations.PKCS11) {
 	    	boolean ok = invokeConfirmationProvider();
 	    	if(ok) {
 	            ctx.getKeystore().deleteKeyOrCertificate(row.keystoreAlias());
@@ -215,9 +215,7 @@ public class KeysManagementService {
 	    } else if(location == KeysLocations.KNOWN_CERTIFICATES) {
             ctx.getKnownCerts().deleteKeyOrCertificate(row.keystoreAlias());
             ctx.getKnownCerts().save();
-	    } else if(location == KeysLocations.PKCS11) {
-	        throw new UnsupportedOperationException("Deleting certificates from PKCS11 devices is not supported!");
-	    }
+	    } 
 	    return false;
 	}
 	
@@ -486,7 +484,7 @@ public class KeysManagementService {
 	 * @throws Exception
 	 */
 	public boolean saveToKeystore(PrivateKey priv, X509Certificate crt) throws Exception {
-		if(ctx.usePKCS11()) throw new UnsupportedOperationException("Operation not supported for PKCS11");
+		//if(ctx.usePKCS11()) throw new UnsupportedOperationException("Operation not supported for PKCS11");
 
 		String alias = invokeAliasProvider();
 		if(alias == null || alias.isEmpty() || alias.isBlank()) return false;
@@ -580,6 +578,22 @@ public class KeysManagementService {
 	        if (pwd != null) Arrays.fill(pwd, (char) 0x00);
 	    }
 	}
+	/**
+	 * Retrieves the secret key associated with the given alias.
+	 *
+	 * @param alias the secret key alias
+	 * @return the secret key, or {@code null} if no password is provided
+	 * @throws Exception if key retrieval fails
+	 */
+	public SecretKey getSecretKey(String alias) throws Exception {
+	    char[] pwd = invokePwdProvider(alias);
+	    try {
+	        if (pwd == null || pwd.length == 0) return null;
+	        return ctx.getKeystore().getSecretKey(alias, pwd);
+	    } finally {
+	        if (pwd != null) Arrays.fill(pwd, (char) 0x00);
+	    }
+	}
 	
 	/**
 	 * Generates a new AES SecretKey, stores it in the keystore under a provided alias,
@@ -588,10 +602,7 @@ public class KeysManagementService {
 	 * @return the generated key as a byte array, or null if alias/password are not provided
 	 * @throws Exception if key generation or keystore operations fail
 	 */
-	public byte[] generateAndStoreSecretKey() throws Exception {
-	    if (ctx.usePKCS11()) {
-	        throw new UnsupportedOperationException("Operation not supported for PKCS11");
-	    }
+	public SecretKey generateAndStoreSecretKey() throws Exception {
 
 	    String alias = invokeAliasProvider();
 	    if (alias == null || alias.isBlank()) {
@@ -599,18 +610,22 @@ public class KeysManagementService {
 	    }
 
 	    char[] pwd = invokePwdProvider(alias);
-
+	    KeyGenerator keyGen = null;
 	    try {
 	        if (pwd == null || pwd.length == 0) return null;
-
-	        KeyGenerator keyGen = KeyGenerator.getInstance("AES");
+		    if (ctx.usePKCS11()) {
+		    	keyGen = KeyGenerator.getInstance("AES", ctx.getKeystore().getProvider());
+		    }else {
+		    	keyGen = KeyGenerator.getInstance("AES");
+		    }
+	        
 	        keyGen.init(256);
 	        SecretKey secretKey = keyGen.generateKey();
 
 	        ctx.getKeystore().addSecretKey(alias, secretKey, pwd);
 	        ctx.getKeystore().save();
 
-	        return secretKey.getEncoded();
+	        return secretKey;
 
 	    } finally {
 	        if (pwd != null) Arrays.fill(pwd, (char) 0x00);
