@@ -12,6 +12,7 @@ import java.security.KeyPairGenerator;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.NoSuchProviderException;
+import java.security.Provider;
 import java.security.PublicKey;
 import java.security.SecureRandom;
 import java.security.cert.CertificateEncodingException;
@@ -56,6 +57,7 @@ import it.hackerinside.etk.core.Models.EncodingOption;
 import it.hackerinside.etk.core.Models.PQCAlgorithms;
 import it.hackerinside.etk.core.Models.SymmetricAlgorithms;
 import it.hackerinside.etk.core.PEM.PemOutputStream;
+import it.hackerinside.etk.core.PKCS11.HsmKek;
 
 /**
  * A CMS (Cryptographic Message Syntax) encryptor for encrypting data using
@@ -74,6 +76,7 @@ public class CMSEncryptor implements Encryptor {
     private boolean useOnlySKI = false;
     private volatile boolean aborted = false;
     private boolean useOAEP = true;
+    private Provider symKeyProvider;
     /**
      * Constructs a new CMSEncryptor with the specified parameters.
      *
@@ -115,6 +118,10 @@ public class CMSEncryptor implements Encryptor {
      */
     public void abort() {
     	this.aborted = true;
+    }
+    
+    public void setSymKeyProvider(Provider p) {
+    	this.symKeyProvider = p;
     }
     
     /**
@@ -426,10 +433,15 @@ public class CMSEncryptor implements Encryptor {
     }
     
     private RecipientInfoGenerator buildSymmetricRecipientInfo(byte[] kid, SecretKey key) throws Exception {
-        return new JceKEKRecipientInfoGenerator(
-        		sha256(kid), // Hash the key identifier to avoid exposing the raw identifier
-                key
-        );
+    	byte[] hashed_kid = sha256(kid); // Hash the key identifier to avoid exposing the raw identifier
+    	if(this.symKeyProvider == null) {
+    		return new JceKEKRecipientInfoGenerator(
+    				hashed_kid,
+                    key
+            );
+    	}else {
+    		return HsmKek.generator(hashed_kid, key, this.symKeyProvider);
+    	}
     }
     
 	private byte[] sha256(byte[] input) {

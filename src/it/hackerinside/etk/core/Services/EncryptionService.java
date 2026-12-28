@@ -66,7 +66,7 @@ public class EncryptionService {
         encryptor = new CMSEncryptor(cipher, encoding, ctx.getBufferSize());
 
         recipients.forEach(encryptor::addRecipients);
-        
+        if(ctx.usePKCS11()) encryptor.setSymKeyProvider(ctx.getKeystore().getProvider());
         symRecipients.forEach((key, value) -> {
             encryptor.addRecipients(key, value);
         });
@@ -107,7 +107,7 @@ public class EncryptionService {
     ) throws Exception {
 
         encryptor = new CMSEncryptor(cipher, encoding, ctx.getBufferSize());
-
+        if(ctx.usePKCS11()) encryptor.setSymKeyProvider(ctx.getKeystore().getProvider());
         recipients.forEach(encryptor::addRecipients);
         
         symRecipients.forEach((key, value) -> {

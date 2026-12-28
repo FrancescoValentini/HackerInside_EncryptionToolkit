@@ -9,14 +9,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.io.OutputStream;
+import java.security.Key;
 import java.security.PrivateKey;
 import java.security.Provider;
-import java.security.Security;
 import java.security.cert.X509Certificate;
 import java.util.Collection;
 
 import javax.crypto.SecretKey;
-import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.asn1.ASN1InputStream;
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.ASN1SequenceParser;
@@ -24,8 +23,6 @@ import org.bouncycastle.asn1.ASN1StreamParser;
 import org.bouncycastle.asn1.cms.CMSObjectIdentifiers;
 import org.bouncycastle.asn1.cms.ContentInfo;
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
-import org.bouncycastle.asn1.sec.SECObjectIdentifiers;
-import org.bouncycastle.asn1.x9.X9ObjectIdentifiers;
 import org.bouncycastle.cms.CMSAuthEnvelopedData;
 import org.bouncycastle.cms.CMSAuthEnvelopedDataParser;
 import org.bouncycastle.cms.CMSEnvelopedData;
@@ -49,6 +46,7 @@ import it.hackerinside.etk.core.Models.AsymmetricAlgorithm;
 import it.hackerinside.etk.core.Models.EncodingOption;
 import it.hackerinside.etk.core.Models.PQCAlgorithms;
 import it.hackerinside.etk.core.PEM.PemInputStream;
+import it.hackerinside.etk.core.PKCS11.HsmKek;
 import it.hackerinside.etk.core.PKCS11.Pkcs11KeyAgreement;
 
 /**
@@ -137,7 +135,7 @@ public class CMSDecryptor {
         byte[] buffer = new byte[bufferSize];
 
         for (RecipientInformation recipient : recipients) {
-            try (InputStream decryptedStream = isPKCS11Key(privateKey)
+            try (InputStream decryptedStream = (isPKCS11Key(privateKey) || isPKCS11Key(secretKey))
                     ? createRecipientContentStreamPKCS11(recipient)
                     : createRecipientContentStream(recipient, forceBCUsage)) {
 
@@ -387,10 +385,10 @@ public class CMSDecryptor {
     }
 	
 	private InputStream createNormalRecipientContentStreamPKCS11(RecipientInformation recipient) throws CMSException, IOException {
-		/*
-		 * A special version of JceKEKEnvelopedRecipient for PKCS#11 is not implemented 
-		 * as only extractable keys are supported at the moment.
-		 */
+	    if (recipient instanceof KEKRecipientInformation kekRecipient) { // KEKRecipientInformation
+	        JceKEKEnvelopedRecipient decryptor = HsmKek.recipient(secretKey, provider);
+	        return kekRecipient.getContentStream(decryptor).getContentStream();
+	    }
 		ASN1ObjectIdentifier oid = new ASN1ObjectIdentifier(recipient.getKeyEncryptionAlgOID());
 		if(PQCAlgorithms.fromOID(oid) != null && !PQCAlgorithms.fromOID(oid).canSign) { // PQC
 			return recipient
@@ -422,10 +420,11 @@ public class CMSDecryptor {
     }
 	
 	private InputStream createAuthRecipientContentStreamPKCS11(RecipientInformation recipient) throws CMSException, IOException {
-		/*
-		 * A special version of JceKEKEnvelopedRecipient for PKCS#11 is not implemented 
-		 * as only extractable keys are supported at the moment.
-		 */
+	    if (recipient instanceof KEKRecipientInformation kekRecipient) { // KEKRecipientInformation
+	        JceKEKAuthEnvelopedRecipient decryptor = HsmKek.authRecipient(secretKey, provider);
+	        return kekRecipient.getContentStream(decryptor).getContentStream();
+	    }
+	    
 		ASN1ObjectIdentifier oid = new ASN1ObjectIdentifier(recipient.getKeyEncryptionAlgOID());
 		if(PQCAlgorithms.fromOID(oid) != null && !PQCAlgorithms.fromOID(oid).canSign) { // PQC
 			return recipient
@@ -480,7 +479,7 @@ public class CMSDecryptor {
      * @param key The PrivateKey to be checked.
      * @return true if the key is a PKCS#11 key, false otherwise.
      */
-    private boolean isPKCS11Key(PrivateKey key) {
+    private boolean isPKCS11Key(Key key) {
     	if(key == null) return false;
         return key.getClass().getName().startsWith("sun.security.pkcs11");
     }
