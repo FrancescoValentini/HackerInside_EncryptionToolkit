@@ -8,6 +8,7 @@ import java.awt.GridLayout;
 import it.hackerinside.etk.GUI.DialogUtils;
 import it.hackerinside.etk.GUI.ETKContext;
 import it.hackerinside.etk.GUI.Hex64Filter;
+import it.hackerinside.etk.Utils.CryptoSupport;
 import it.hackerinside.etk.Utils.SymmetricKeyUtils;
 import it.hackerinside.etk.core.Services.KeysManagementService;
 
@@ -132,6 +133,9 @@ public class SecretKeyManagementForm {
         	exportBtn.addActionListener(this::calcKCVPKCS11);
         	exportBtn.setText("KCV");
         	keyTextArea.setEditable(false);
+        	
+        	
+        	
         }else {
             for (JButton btn : new JButton[]{generateBtn, importBtn, exportBtn, deleteBtn, renameBtn}) {
                 btn.setFont(btnFont);
@@ -239,6 +243,16 @@ public class SecretKeyManagementForm {
     }
     
     private void generateKeyPKCS11(ActionEvent e) {
+    	if(!new CryptoSupport(ctx.getKeystore().getProvider()).keyGenerator("AES")) {
+    		DialogUtils.showMessageBox(
+    	            null,
+    	            "Operation not supported!",
+    	            "Operation not supported for PKCS11",
+    	            "The cryptographic provider does not provide a key generator for the AES algorithm.",
+    	            JOptionPane.WARNING_MESSAGE
+    	        ); 
+    		return;
+    	}
 		kms.setAliasProvider(() -> DialogUtils.showInputBox(null, "Secret Key Alias", "Secret Key Alias", ""));
         kms.setPwdProvider((x) -> askUnlockSecretKey(x));
 
