@@ -616,6 +616,7 @@ public class ETKMain {
 	    	notLoggedInMessage(e.getMessage());
 	        loggedIn = false;
 	        disablePrivateKeyOperations();
+	        e.printStackTrace();
 	    } finally {
 	    	ctx.setLoggedIn(loggedIn);
 	    	if(password != null) Arrays.fill(password, (char)0x00);
