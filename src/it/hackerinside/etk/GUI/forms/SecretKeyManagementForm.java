@@ -260,7 +260,7 @@ public class SecretKeyManagementForm {
         	if(ctx.usePKCS11()) {
         		SecretKey k = kms.generateAndStoreSecretKey();
         		if(k == null) return;
-    			String kcvValue = HexFormat.of().formatHex(SymmetricKeyUtils.kcv(k)).toUpperCase().substring(0, 6);
+    			String kcvValue = HexFormat.of().formatHex(SymmetricKeyUtils.kcv(k,ctx.getKeystore().getProvider())).toUpperCase().substring(0, 6);
         		kcvField.setText(kcvValue);
     	        DialogUtils.showMessageBox(
     		            null,
@@ -348,7 +348,7 @@ public class SecretKeyManagementForm {
         try {
     	    SecretKey k = kms.getSecretKey(selected);
     	    if(k == null) return;
-			String kcvValue = HexFormat.of().formatHex(SymmetricKeyUtils.kcv(k)).toUpperCase().substring(0, 6);
+			String kcvValue = HexFormat.of().formatHex(SymmetricKeyUtils.kcv(k,ctx.getKeystore().getProvider())).toUpperCase().substring(0, 6);
     		kcvField.setText(kcvValue);
     	    
         }catch (UnsupportedOperationException e1) {

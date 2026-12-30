@@ -2,6 +2,7 @@ package it.hackerinside.etk.Utils;
 
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
+import java.security.Provider;
 import java.util.Arrays;
 
 import javax.crypto.BadPaddingException;
@@ -30,6 +31,15 @@ public class SymmetricKeyUtils {
 		byte[] binaryZeroes = new byte[16];
 		Arrays.fill(binaryZeroes, (byte) 01);
     	final Cipher cipher = Cipher.getInstance("AES");
+		cipher.init(Cipher.ENCRYPT_MODE, key);
+		byte[] cipherText = cipher.doFinal(binaryZeroes);
+		return cipherText;
+    }
+    
+    public static byte[] kcv(SecretKey key, Provider provider) throws InvalidKeyException, IllegalBlockSizeException, BadPaddingException, NoSuchAlgorithmException, NoSuchPaddingException {
+		byte[] binaryZeroes = new byte[16];
+		Arrays.fill(binaryZeroes, (byte) 01);
+    	final Cipher cipher = Cipher.getInstance("AES", provider);
 		cipher.init(Cipher.ENCRYPT_MODE, key);
 		byte[] cipherText = cipher.doFinal(binaryZeroes);
 		return cipherText;
