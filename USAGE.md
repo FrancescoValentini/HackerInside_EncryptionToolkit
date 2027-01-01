@@ -93,38 +93,152 @@ Questi algoritmi non sono da considerarsi la scelta preferenziale per nuove impl
 
 ## 🧱 PKCS#11
 
-L'applicativo supporta dispositivi conformi allo standard **PKCS#11**.
-Per utilizzarli è necessario predisporre un file di configurazione conforme alle specifiche *SunPKCS11*.
+L'applicativo supporta dispositivi crittografici conformi allo standard **PKCS#11**, attraverso il provider Java **SunPKCS11**.
+
+Per utilizzare un dispositivo PKCS#11 è necessario predisporre un apposito file di configurazione, conforme alle specifiche previste da SunPKCS11, che consenta di definire il modulo PKCS#11 da utilizzare e gli attributi delle chiavi generate.
+
 > [!NOTE]
-> La configurazione PKCS#11 potrebbe variare in base al proprio sistema operativo, driver PKCS#11 e token.
+> La configurazione PKCS#11 può variare in funzione del sistema operativo, del driver PKCS#11 e del dispositivo crittografico utilizzato (token o HSM).
 >
-> **Per maggiori informazioni sulla configurazione di PKCS#11:** [SunPKCS11 Reference Guide](https://docs.oracle.com/en/java/javase/24/security/pkcs11-reference-guide1.html)
+> **Documentazione di riferimento:** [SunPKCS11 Reference Guide](https://docs.oracle.com/en/java/javase/24/security/pkcs11-reference-guide1.html)
+
 ### 🔧 Esempio di configurazione (Windows con OpenSC)
 
-```text
+Di seguito è riportato un esempio di configurazione per l'utilizzo di un dispositivo PKCS#11 tramite il driver OpenSC su Windows.
+
+````text
 name = OpenSC
 library = C:\Program Files\OpenSC Project\OpenSC\pkcs11\opensc-pkcs11.dll
 slotListIndex = 0
 allowLegacy=true
 showInfo=true
-```
 
-### ⚠️ Limitazioni
-> [!WARNING]
-> Il software **non supporta** la creazione o la cancellazione di coppie di chiavi sui dispositivi PKCS#11
+# PKCS#11 ATTRIBUTES
+
+# Ephemeral secret keys (needed for ECDH)
+attributes(generate, CKO_SECRET_KEY, CKK_GENERIC_SECRET) = {
+    CKA_TOKEN = false
+    CKA_SENSITIVE = false
+    CKA_EXTRACTABLE = true
+}
+
+# ECC Keys generation
+attributes(generate, CKO_PRIVATE_KEY, CKK_EC) = {
+    CKA_TOKEN = true
+    CKA_PRIVATE = true
+    CKA_SENSITIVE = true
+    CKA_EXTRACTABLE = false
+    CKA_SIGN = true
+    CKA_DERIVE = true
+}
+
+# AES Keys generation
+attributes(generate, CKO_SECRET_KEY, CKK_AES) = {
+    CKA_TOKEN = true
+    CKA_PRIVATE = true
+    CKA_SENSITIVE = true
+    CKA_EXTRACTABLE = false
+    CKA_ENCRYPT = true
+    CKA_DECRYPT = true
+    CKA_WRAP = true
+    CKA_UNWRAP = true
+}
+````
+
+### ⚠️ Limitazioni e modalità operative
+
+Sebbene il supporto PKCS#11 sia implementato, non è possibile garantire un comportamento uniforme su tutti i dispositivi. Le funzionalità effettivamente disponibili dipendono dal modulo PKCS#11, dal provider SunPKCS11, dal firmware e dalle caratteristiche del dispositivo utilizzato.
+
+Per garantire la massima compatibilità, quando viene utilizzato un token PKCS#11, il software abilita per impostazione predefinita la modalità **PKCS#11 sign-only**, limitando le operazioni disponibili alla firma digitale.
+
+Le operazioni di cifratura e decifratura possono essere abilitate disattivando l'opzione **"PKCS#11 sign-only mode"**. La loro effettiva disponibilità dipende comunque dalle funzionalità esposte dal dispositivo e dal relativo provider.
 
 > [!WARNING]
->Quando si utilizza un token PKCS#11, per impostazione predefinita il software disabilita le operazioni di cifratura e decifratura ("encrypt" e "decrypt"). 
-> 
-> È possibile abilitarle nelle impostazioni togliendo la spunta su:
-> - "PKCS#11 sign-only mode"
-> - "Use RSA OAEP" nella sezione "Algorithms"
+> **Generazione e gestione delle chiavi**
+>
+> Il software supporta la creazione e la cancellazione di coppie di chiavi asimmetriche e di chiavi simmetriche direttamente sui dispositivi PKCS#11.
+>
+> La disponibilità di queste operazioni dipende dalle funzionalità implementate dal dispositivo e dalla configurazione di SunPKCS11.
+>
+> In particolare, utilizzando la configurazione proposta in precedenza, è possibile generare:
+>
+> - **Chiavi AES:** utilizzabili come KEK (Key Encryption Key) per le operazioni di cifratura, decifratura, wrapping e unwrapping.
+> - **Chiavi ECC:** utilizzabili per la firma digitale tramite ECDSA e per l'accordo di chiave tramite ECDH.
+>
+> Gli attributi effettivamente assegnati alle chiavi sono determinati dalle regole definite nel file di configurazione SunPKCS11 e dalle capacità del dispositivo.
 
 > [!WARNING]
-> In modalità PKCS#11, il software non può decifrare contenuti cifrati con RSA OAEP o ECC.
+> **Decifratura tramite ECC (ECDH)**
+>
+> Il software supporta la decifratura di contenuti protetti tramite accordo di chiave ECC (ECDH).
+>
+> Per garantire la compatibilità con i dispositivi PKCS#11 e consentire l'utilizzo di chiavi private non esportabili, l'operazione ECDH viene delegata direttamente al dispositivo crittografico.
+>
+> Le operazioni successive, ovvero la derivazione della chiave tramite KDF e l'unwrapping della Content Encryption Key (CEK), vengono invece eseguite dal software.
+>
+> Per consentire il corretto funzionamento di questa modalità è necessario configurare SunPKCS11 affinché le chiavi segrete temporanee generate durante il processo ECDH siano estraibili:
+>
+> ````text
+> # Ephemeral secret keys (needed for ECDH)
+> attributes(generate, CKO_SECRET_KEY, CKK_GENERIC_SECRET) = {
+>     CKA_TOKEN = false
+>     CKA_SENSITIVE = false
+>     CKA_EXTRACTABLE = true
+> }
+> ````
+>
+> Inoltre, la chiave privata ECC presente sul dispositivo deve avere l'attributo `CKA_DERIVE` abilitato.
+>
+> **Nota:** la chiave privata originale rimane non esportabile. L'estraibilità riguarda esclusivamente la chiave segreta temporanea risultante dall'operazione ECDH.
 
 > [!WARNING]
-> Il software non limita esplicitamente il supporto per algoritmi PQC quando si utilizza PKCS#11, ma questo caso non è mai stato testato. L'utilizzo di token PKCS#11 PQC potrebbe quindi non funzionare correttamente.
+> **Decifratura tramite KEK (chiavi AES non estraibili)**
+>
+> Il software supporta la decifratura tramite KEK simmetriche memorizzate sul dispositivo PKCS#11, anche quando queste sono configurate come non estraibili (`CKA_EXTRACTABLE = false`).
+>
+> Per garantire la compatibilità con i provider SunPKCS11, le operazioni crittografiche necessarie al wrapping e all'unwrapping vengono delegate al dispositivo utilizzando esclusivamente la primitiva AES in modalità ECB.
+>
+> L'algoritmo standard `RFC 3394` (AES Key Wrap) viene invece implementato e gestito direttamente dal software.
+>
+> Questa soluzione è necessaria perché SunPKCS11 non espone in modo uniforme i meccanismi PKCS#11 dedicati all'AES Key Wrap, in particolare `CKM_AES_KEY_WRAP`.
+>
+> Viene pertanto utilizzato `AES/ECB/NoPadding` come primitiva AES per implementare l'algoritmo RFC 3394 in Java, mantenendo la KEK non esportabile e delegando al dispositivo le operazioni AES.
+>
+> In questo modo, il materiale segreto della KEK rimane confinato all'interno del dispositivo crittografico.
+
+> [!WARNING]
+> **Limitazioni relative alla decifratura**
+>
+> In modalità PKCS#11, il software non supporta la decifratura di contenuti protetti tramite RSA OAEP.
+
+
+> [!WARNING]
+> **Algoritmi Post-Quantum Cryptography (PQC)**
+>
+> Il software non introduce limitazioni esplicite all'utilizzo di algoritmi Post-Quantum Cryptography (PQC) in modalità PKCS#11.
+>
+> Tuttavia, il provider Java SunPKCS11 non espone attualmente un supporto standard e generalizzato per gli algoritmi PQC.
+>
+> Di conseguenza, è probabile che l'utilizzo di algoritmi PQC tramite PKCS#11 non funzioni indipendentemente dal dispositivo crittografico utilizzato, anche nel caso in cui il token o l'HSM supporti nativamente tali algoritmi.
+
+
+### Test effettuati
+
+Le funzionalità PKCS#11 sono state verificate utilizzando diversi provider, sia su dispositivi hardware reali sia su token software e simulatori.
+
+I risultati dei test sono riportati nella tabella seguente.
+
+| **PKCS#11 Provider** | **RSA Sign / Decrypt** | **ECC Sign / Decrypt** | **AES-256 KEK Encrypt / Decrypt** | **AES-256 KEK Generate / Delete** | **ECC Key Generate / Delete** |
+|---|---|---|---|---|---|
+| **OpenSC (ver 0.26)** (PicoKeys PicoHSM - Real Hardware) | OK (RSA-2048) | OK | FAIL (AES not exposed through SunPKCS11) | FAIL (AES KeyGenerator not exposed through SunPKCS11) | OK (NIST P-384) |
+| **BouncyHSM (ver 2.4.0)** (Simulator) | OK (RSA-2048) | OK | OK | OK | OK (NIST P-384) |
+| **SoftHSM2 (2.6.1)** (Software Token) | OK (RSA-2048) | OK | OK | OK | OK (NIST P-384) |
+| **CratonHSM (ver 0.11.6)** (Software Token) | OK (RSA-2048) | OK | PATCH REQUIRED (Rust implementation requires AES-ECB support) | OK | OK (NIST P-384) |
+
+> [!NOTE]
+> I risultati riportati rappresentano le verifiche effettuate con le specifiche versioni dei provider e dei dispositivi indicati. Non costituiscono una garanzia di compatibilità con versioni differenti, altri dispositivi PKCS#11 o configurazioni alternative.
+>
+> In particolare, le limitazioni riscontrate con OpenSC sono riconducibili alle funzionalità effettivamente esposte dal provider SunPKCS11 e non implicano necessariamente l'assenza del supporto AES da parte dell'hardware sottostante.
 
 ## 🌐 Remote Keystore
 
